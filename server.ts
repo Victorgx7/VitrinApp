@@ -67,7 +67,7 @@ function exigirAdminAutenticado(req: AdminRequest, res: Response, next: NextFunc
   return next();
 }
 
-async function iniciarServidor() {
+export function criarAppApi() {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
 
@@ -577,6 +577,12 @@ async function iniciarServidor() {
     }
   });
 
+  return app;
+}
+
+async function iniciarServidor() {
+  const app = criarAppApi();
+
   // ==========================================================================
   // FRONTEND VITE (DEV) OU ESTÁTICO (PRODUÇÃO)
   // ==========================================================================
@@ -601,4 +607,6 @@ async function iniciarServidor() {
   });
 }
 
-iniciarServidor();
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  iniciarServidor();
+}

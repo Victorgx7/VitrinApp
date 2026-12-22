@@ -63,3 +63,7 @@ Aplicação full-stack multi-tenant com **vitrine pública configurável por loj
    - Vitrine principal: `http://localhost:3000/` ou `http://localhost:3000/gabypratas`
    - Acesso lojista / criar nova loja: `http://localhost:3000/admin` ou `http://localhost:3000/admin/cadastro`
 5. **Produção:** `npm run build` e `npm start`.
+
+### Deploy no Vercel
+
+O front-end Vite é publicado como conteúdo estático e as rotas `/api/*` são executadas como uma função Node em `api/[...path].ts`. Configure `DATABASE_URL` nas variáveis de ambiente do projeto Vercel para persistir lojas, usuários, produtos e pedidos; o modo em memória é apenas para desenvolvimento e não é persistente em funções serverless. Depois de publicar esta alteração, faça um novo deploy.
