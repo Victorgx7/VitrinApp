@@ -290,6 +290,7 @@ export default function App() {
   async function handleExcluirLoja(confirmacao: string) {
     try {
       await api.excluirLoja(confirmacao);
+      mostrarToast('Loja excluída com sucesso.');
       encerrarSessao('/admin/cadastro');
     } catch (err) {
       mostrarToast(err instanceof Error ? err.message : 'Erro ao excluir loja.', 'erro');
