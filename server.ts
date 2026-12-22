@@ -50,6 +50,7 @@ interface AdminRequest extends Request {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const app = express();
 
 /**
  * Middleware de segurança multi-tenant: bloqueia qualquer acesso às rotas /api/admin/*
@@ -68,7 +69,6 @@ function exigirAdminAutenticado(req: AdminRequest, res: Response, next: NextFunc
 }
 
 async function iniciarServidor() {
-  const app = express();
   app.use(express.json({ limit: '2mb' }));
 
   // ==========================================================================
@@ -581,24 +581,28 @@ async function iniciarServidor() {
   // FRONTEND VITE (DEV) OU ESTÁTICO (PRODUÇÃO)
   // ==========================================================================
 
-  if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+  if (!process.env.VERCEL) {
+    if (process.env.NODE_ENV !== 'production') {
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distPath = path.resolve(__dirname, 'dist');
+      app.use(express.static(distPath));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
+
+    const PORT = 3000;
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Servidor VitrinApp ativo em http://localhost:${PORT}`);
     });
   }
-
-  const PORT = 3000;
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Servidor VitrinApp ativo em http://localhost:${PORT}`);
-  });
 }
 
-iniciarServidor();
+await iniciarServidor();
+
+export default app;
