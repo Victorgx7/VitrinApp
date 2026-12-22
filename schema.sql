@@ -1,5 +1,5 @@
 -- ============================================================================
--- SCHEMA SQL — Plataforma SaaS Multi-Tenant de Vitrine & Gestão Comercial
+-- SCHEMA SQL — SASS_ecommerce (Plataforma SaaS Multi-Tenant de Vitrine & Gestão Comercial)
 -- Compatível com PostgreSQL 14+ / Supabase
 -- ============================================================================
 

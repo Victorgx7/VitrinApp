@@ -165,7 +165,7 @@ export function AdminLogin({
           </div>
 
           <span className="mt-5 text-[10px] font-normal uppercase tracking-[0.28em] text-silver">
-            Plataforma SaaS · Acesso Lojista
+            SASS_ecommerce · Acesso Lojista
           </span>
           <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-ink-primary">
             {modo === 'cadastro'

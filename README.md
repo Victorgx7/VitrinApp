@@ -1,4 +1,4 @@
-# GabyPratas — Plataforma SaaS Multi-Tenant de Vitrine & Gestão Comercial
+# SASS_ecommerce — Plataforma SaaS Multi-Tenant de Vitrine & Gestão Comercial
 
 Aplicação full-stack multi-tenant com **vitrine pública configurável por loja (`/[slug]`)** e **painel administrativo isolado por lojista (`/admin`)**. A Loja #1 vem pronta para a **GabyPratas** (joias em Prata 925), e qualquer novo lojista pode criar sua própria loja em qualquer segmento (Moda, Cosméticos, Calçados, Eletrônicos, Joias ou Loja Geral) com catálogo, cores, banner, categorias, diferenciais e pedidos via WhatsApp 100% independentes.
 

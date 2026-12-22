@@ -651,7 +651,7 @@ async function iniciarServidor() {
 
   const PORT = 3000;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Servidor SaaS GabyPratas ativo em http://localhost:${PORT}`);
+    console.log(`Servidor SASS_ecommerce ativo em http://localhost:${PORT}`);
   });
 }
 

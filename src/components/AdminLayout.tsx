@@ -120,7 +120,7 @@ export function AdminLayout({
               {nomeLoja}
             </span>
             <span className="mt-1 block text-[9px] font-light uppercase tracking-[0.26em] text-ink-secondary">
-              Painel SaaS
+              SASS_ecommerce
             </span>
           </div>
         </button>

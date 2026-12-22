@@ -1,4 +1,4 @@
-# Guia Completo de Estudo e Arquitetura — Plataforma SaaS GabyPratas
+# Guia Completo de Estudo e Arquitetura — SASS_ecommerce
 
 Este documento foi escrito como um **guia de estudo completo** explicando cada camada, arquivo, função, regra de negócio, decisão de segurança e fluxo de dados do projeto.
 
