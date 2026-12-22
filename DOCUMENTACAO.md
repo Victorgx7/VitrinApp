@@ -1,4 +1,4 @@
-# Guia Completo de Estudo e Arquitetura — SASS_ecommerce
+# Guia Completo de Estudo e Arquitetura — VitrinApp
 
 Este documento foi escrito como um **guia de estudo completo** explicando cada camada, arquivo, função, regra de negócio, decisão de segurança e fluxo de dados do projeto.
 

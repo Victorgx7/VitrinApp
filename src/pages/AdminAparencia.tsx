@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Sparkles,
   Star,
+  Trash2,
   Truck,
   X,
 } from 'lucide-react';
@@ -29,8 +30,10 @@ import { ImagemJoia } from '../components/ImagemJoia';
 
 interface AdminAparenciaProps {
   loja: Loja | null;
+  podeExcluirLoja: boolean;
   navegar: (caminho: string) => void;
   onSalvarLoja: (dados: Partial<Loja>) => Promise<void>;
+  onExcluirLoja: (confirmacao: string) => Promise<void>;
 }
 
 const PRESETS_PALETA = [
@@ -88,15 +91,25 @@ const MAPA_ICONES_PREVIEW: Record<IconeDiferencial, typeof Award> = {
 
 type AbaEditor = 'marca' | 'banner' | 'catalogo' | 'diferenciais';
 
-export function AdminAparencia({ loja, navegar, onSalvarLoja }: AdminAparenciaProps) {
+export function AdminAparencia({
+  loja,
+  podeExcluirLoja,
+  navegar,
+  onSalvarLoja,
+  onExcluirLoja,
+}: AdminAparenciaProps) {
   const [abaAtiva, setAbaAtiva] = useState<AbaEditor>('marca');
+  const [confirmacaoExclusao, setConfirmacaoExclusao] = useState('');
+  const [modalExclusaoAberto, setModalExclusaoAberto] = useState(false);
+  const [excluindoLoja, setExcluindoLoja] = useState(false);
+  const [erroExclusao, setErroExclusao] = useState('');
 
   // Marca & Tema
-  const [nome, setNome] = useState('GabyPratas');
-  const [slug, setSlug] = useState('gabypratas');
-  const [nicho, setNicho] = useState('joias');
-  const [subtituloMarca, setSubtituloMarca] = useState('Prata 925');
-  const [whatsapp, setWhatsapp] = useState('5511998423190');
+  const [nome, setNome] = useState('');
+  const [slug, setSlug] = useState('');
+  const [nicho, setNicho] = useState('moda');
+  const [subtituloMarca, setSubtituloMarca] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [corPrimaria, setCorPrimaria] = useState('#E5E5E5');
   const [corSecundaria, setCorSecundaria] = useState('#C0C0C0');
@@ -258,6 +271,23 @@ export function AdminAparencia({ loja, navegar, onSalvarLoja }: AdminAparenciaPr
     }
   }
 
+  async function handleExcluirLoja(e: FormEvent) {
+    e.preventDefault();
+    if (!loja || confirmacaoExclusao !== loja.slug) return;
+
+    setExcluindoLoja(true);
+    setErroExclusao('');
+    try {
+      await onExcluirLoja(confirmacaoExclusao);
+    } catch (erro) {
+      setErroExclusao(
+        erro instanceof Error ? erro.message : 'Não foi possível excluir a loja.'
+      );
+    } finally {
+      setExcluindoLoja(false);
+    }
+  }
+
   const variaveisPreview = {
     '--cor-primaria': corPrimaria,
     '--cor-secundaria': corSecundaria,
@@ -277,19 +307,21 @@ export function AdminAparencia({ loja, navegar, onSalvarLoja }: AdminAparenciaPr
           </h1>
           <p className="mt-1 text-xs font-light text-ink-secondary">
             Personalize cores, banner, categorias e diferenciais de{' '}
-            <span className="font-mono text-silver">/{slug || 'gabypratas'}</span> para qualquer
+            <span className="font-mono text-silver">/{slug || 'sua-loja'}</span> para qualquer
             segmento
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navegar(`/${loja?.slug || 'gabypratas'}`)}
-          className="inline-flex items-center gap-1.5 self-start border border-hairline bg-graphite px-4 py-2.5 text-[11px] uppercase tracking-luxury text-silver-light transition-colors hover:border-silver hover:text-ink-primary sm:self-auto whitespace-nowrap shrink-0"
-        >
-          <span>Abrir vitrine ao vivo</span>
-          <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.5]" />
-        </button>
+        {loja?.slug && (
+          <button
+            type="button"
+            onClick={() => navegar(`/${loja.slug}`)}
+            className="inline-flex items-center gap-1.5 self-start border border-hairline bg-graphite px-4 py-2.5 text-[11px] uppercase tracking-luxury text-silver-light transition-colors hover:border-silver hover:text-ink-primary sm:self-auto whitespace-nowrap shrink-0"
+          >
+            <span>Abrir vitrine ao vivo</span>
+            <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.5]" />
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
@@ -872,7 +904,7 @@ export function AdminAparencia({ loja, navegar, onSalvarLoja }: AdminAparenciaPr
               </p>
             </div>
             <span className="font-mono text-xs text-ink-secondary">
-              /{slug || 'gabypratas'}
+              /{slug || 'sua-loja'}
             </span>
           </div>
 
@@ -1025,6 +1057,84 @@ export function AdminAparencia({ loja, navegar, onSalvarLoja }: AdminAparenciaPr
           </div>
         </section>
       </div>
+
+      {podeExcluirLoja && loja && (
+        <section className="border border-red-500/30 bg-red-500/5 p-5 sm:p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-sm font-semibold text-red-300">Zona de perigo</h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-secondary">
+                Excluir a loja remove permanentemente sua vitrine, produtos, pedidos e contas
+                administrativas. Esta ação não pode ser desfeita.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmacaoExclusao('');
+                setErroExclusao('');
+                setModalExclusaoAberto(true);
+              }}
+              className="inline-flex shrink-0 items-center justify-center gap-2 border border-red-500/50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-luxury text-red-300 transition-colors hover:bg-red-500/10"
+            >
+              <Trash2 className="h-4 w-4" />
+              Excluir loja
+            </button>
+          </div>
+        </section>
+      )}
+
+      {modalExclusaoAberto && loja && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="excluir-loja-titulo"
+        >
+          <form
+            onSubmit={handleExcluirLoja}
+            className="w-full max-w-md space-y-5 border border-red-500/30 bg-graphite p-6 shadow-2xl"
+          >
+            <div>
+              <h2 id="excluir-loja-titulo" className="font-serif text-xl text-ink-primary">
+                Excluir {loja.nome}?
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                Isso apagará permanentemente a loja e todos os seus dados. Para confirmar, digite
+                o endereço da loja: <span className="font-mono text-red-300">{loja.slug}</span>
+              </p>
+            </div>
+
+            <input
+              autoFocus
+              type="text"
+              value={confirmacaoExclusao}
+              onChange={(e) => setConfirmacaoExclusao(e.target.value)}
+              aria-label="Digite o endereço da loja para confirmar a exclusão"
+              className="w-full border border-hairline bg-onyx px-3.5 py-2.5 font-mono text-sm text-ink-primary focus:border-red-400 focus:outline-none"
+            />
+            {erroExclusao && <p className="text-xs text-red-300">{erroExclusao}</p>}
+
+            <div className="flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={excluindoLoja}
+                onClick={() => setModalExclusaoAberto(false)}
+                className="border border-hairline px-4 py-2 text-[11px] uppercase tracking-luxury text-ink-secondary transition-colors hover:border-silver hover:text-ink-primary disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={excluindoLoja || confirmacaoExclusao !== loja.slug}
+                className="bg-red-600 px-4 py-2 text-[11px] font-semibold uppercase tracking-luxury text-white transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {excluindoLoja ? 'Excluindo...' : 'Excluir permanentemente'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

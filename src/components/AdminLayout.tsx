@@ -88,8 +88,8 @@ export function AdminLayout({
   const totalAlertas =
     (alertas?.estoqueBaixo.length || 0) + (alertas?.pedidosPendentes.length || 0);
 
-  const nomeLoja = loja?.nome || 'GabyPratas';
-  const slugLoja = loja?.slug || 'gabypratas';
+  const nomeLoja = loja?.nome || 'Minha Loja';
+  const slugLoja = loja?.slug || '';
 
   const conteudoSidebar = (
     <div className="flex h-full flex-col border-r border-hairline bg-graphite">
@@ -120,7 +120,7 @@ export function AdminLayout({
               {nomeLoja}
             </span>
             <span className="mt-1 block text-[9px] font-light uppercase tracking-[0.26em] text-ink-secondary">
-              SASS_ecommerce
+              VitrinApp
             </span>
           </div>
         </button>
@@ -212,19 +212,21 @@ export function AdminLayout({
           );
         })}
 
-        <div className="mt-4 border-t border-hairline pt-4">
-          <button
-            type="button"
-            onClick={() => {
-              navegar(`/${slugLoja}`);
-              setSidebarAbertaMobile(false);
-            }}
-            className="flex w-full items-center justify-between border border-hairline bg-onyx/60 px-3.5 py-2.5 text-[11px] uppercase tracking-luxury text-silver transition-colors hover:border-silver hover:text-ink-primary whitespace-nowrap shrink-0"
-          >
-            <span>Ver Vitrine Pública</span>
-            <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.5]" />
-          </button>
-        </div>
+        {slugLoja && (
+          <div className="mt-4 border-t border-hairline pt-4">
+            <button
+              type="button"
+              onClick={() => {
+                navegar(`/${slugLoja}`);
+                setSidebarAbertaMobile(false);
+              }}
+              className="flex w-full items-center justify-between border border-hairline bg-onyx/60 px-3.5 py-2.5 text-[11px] uppercase tracking-luxury text-silver transition-colors hover:border-silver hover:text-ink-primary whitespace-nowrap shrink-0"
+            >
+              <span>Ver Vitrine Pública</span>
+              <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.5]" />
+            </button>
+          </div>
+        )}
       </nav>
 
       {/* Perfil do Admin + Logout */}
@@ -232,14 +234,14 @@ export function AdminLayout({
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-hairline bg-onyx text-xs font-medium text-silver-light">
-              {usuario?.iniciais || 'GP'}
+              {usuario?.iniciais || 'AD'}
             </div>
             <div className="min-w-0">
               <p className="truncate text-xs font-medium text-ink-primary">
-                {usuario?.nome || 'GabyPratas'}
+                {usuario?.nome || 'Lojista'}
               </p>
               <p className="truncate text-[10px] font-light text-ink-secondary">
-                {usuario?.cargo || 'Administração · Loja 01'}
+                {usuario?.cargo || 'Administração'}
               </p>
             </div>
           </div>

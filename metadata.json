@@ -1,6 +1,8 @@
 {
-  "name": "Noir Prata 925 — Painel Administrativo SaaS",
-  "description": "Dashboard administrativo multi-tenant e vitrine pública personalizável para gerenciamento de loja de joias em prata 925 e semijoias.",
+  "name": "Painel Administrativo ecommerce",
+  "description": "Dashboard administrativo multi-tenant e vitrine pública personalizável para gerenciamento de loja de diversos nichos",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

@@ -8,11 +8,7 @@ import crypto from 'crypto';
  *   ao tentar acessar qualquer rota /api/admin/*.
  * - Cada lojista autentica-se com e-mail e senha verificados exclusivamente no servidor
  *   (hash scrypt + salt aleatório de 16 bytes + comparação em tempo constante).
- * - Para a Loja #1 (GabyPratas):
- *   1) Se `process.env.ADMIN_PASSWORD` estiver definida, ela prevalece como senha mestra.
- *   2) Em ambiente de preview sem variável configurada e sem conta criada para a Loja #1,
- *      permite configuração única de primeiro acesso (claim) que trava automaticamente.
- * - Novos lojistas podem criar sua própria loja via `/api/auth/register` e recebem
+ * - Cada lojista cria sua própria loja via `/api/auth/register` e recebe
  *   automaticamente um token HMAC-SHA256 vinculado exclusivamente ao seu `loja_id`.
  */
 
@@ -22,8 +18,6 @@ const SESSION_SECRET =
     : crypto.randomBytes(32).toString('hex');
 
 const DURACAO_SESSAO_MS = 12 * 60 * 60 * 1000; // 12 horas
-
-export const EMAIL_ADMIN_PADRAO_LOJA_1 = 'admin@gabypratas.com.br';
 
 function derivarScrypt(senha, salt) {
   return crypto.scryptSync(String(senha), salt, 64).toString('hex');
@@ -52,15 +46,6 @@ export function verificarHashSenha(senhaInformada, senhaHashArmazenado) {
   return compararSeguro(hashTentativa, hashEsperado);
 }
 
-export function senhaEnvAdminAtiva() {
-  return (process.env.ADMIN_PASSWORD || '').trim().length > 0;
-}
-
-export function verificarSenhaEnvAdmin(senhaInformada) {
-  const senhaEnv = (process.env.ADMIN_PASSWORD || '').trim();
-  if (!senhaEnv) return false;
-  return compararSeguro(String(senhaInformada || ''), senhaEnv);
-}
 
 export function calcularIniciais(nome) {
   const partes = String(nome || 'AD')
@@ -93,13 +78,13 @@ export function formatarUsuarioResposta(usuario) {
 }
 
 export function emitirTokenSessaoAdmin(usuario) {
-  const lojaId = Number(usuario?.loja_id || 1);
+  const lojaId = Number(usuario?.loja_id);
   const payloadObj = {
     sub: String(usuario?.id || 'admin'),
     usuario_id: usuario?.id ? Number(usuario.id) : 0,
     loja_id: lojaId,
-    nome: String(usuario?.nome || 'GabyPratas'),
-    email: String(usuario?.email || EMAIL_ADMIN_PADRAO_LOJA_1),
+    nome: String(usuario?.nome || 'Lojista'),
+    email: String(usuario?.email || ''),
     papel: String(usuario?.papel || 'dono'),
     exp: Date.now() + DURACAO_SESSAO_MS,
   };
@@ -151,7 +136,7 @@ export function getLojaIdAtual(req) {
   if (req?.adminSession?.loja_id) {
     return Number(req.adminSession.loja_id);
   }
-  return 1;
+  return null;
 }
 
 export function getUsuarioAdminAtual(req) {
@@ -164,11 +149,5 @@ export function getUsuarioAdminAtual(req) {
       papel: req.adminSession.papel,
     });
   }
-  return formatarUsuarioResposta({
-    id: 0,
-    loja_id: 1,
-    nome: 'GabyPratas',
-    email: EMAIL_ADMIN_PADRAO_LOJA_1,
-    papel: 'dono',
-  });
+  return null;
 }

@@ -165,10 +165,10 @@ export function VitrinePublica({
         </p>
         <button
           type="button"
-          onClick={() => navegar('/gabypratas')}
+          onClick={() => navegar('/')}
           className="border border-hairline bg-graphite px-5 py-2.5 text-[11px] uppercase tracking-luxury text-silver-light transition-colors hover:border-silver hover:text-ink-primary"
         >
-          Ir para GabyPratas
+          Criar Nova Loja
         </button>
       </div>
     );

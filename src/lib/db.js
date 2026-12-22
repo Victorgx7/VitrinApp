@@ -445,338 +445,16 @@ function normalizarLoja(registro) {
   };
 }
 
-function diasAtras(dias, horas = 0) {
-  const agora = Date.now();
-  return new Date(agora - dias * 86400000 - horas * 3600000).toISOString();
-}
-
 const estadoMemoria = {
-  proximaLojaId: 2,
+  proximaLojaId: 1,
   proximoUsuarioId: 1,
-  proximoProdutoId: 7,
-  proximaVendaId: 1051,
-  proximoItemId: 15,
-  lojas: [
-    {
-      id: 1,
-      slug: 'gabypratas',
-      nome: 'GabyPratas',
-      nicho: 'joias',
-      whatsapp: '5511998423190',
-      logo_url: '',
-      ...PRESETS_NICHO_SERVIDOR.joias,
-      criado_em: diasAtras(120),
-    },
-  ],
+  proximoProdutoId: 1,
+  proximaVendaId: 1001,
+  proximoItemId: 1,
+  lojas: [],
   usuariosAdmin: [],
-  produtos: [
-    {
-      id: 1,
-      loja_id: 1,
-      nome: 'Anel Solitário Lumière',
-      categoria: 'Anéis',
-      material: 'Prata 925',
-      preco: 249.9,
-      estoque: 14,
-      ativo: true,
-      imagem: '/src/assets/images/produto_anel_prata_1797913143185.jpg',
-      criado_em: diasAtras(45),
-    },
-    {
-      id: 2,
-      loja_id: 1,
-      nome: 'Colar Veneziana Hexágono',
-      categoria: 'Colares',
-      material: 'Prata 925',
-      preco: 319.0,
-      estoque: 4,
-      ativo: true,
-      imagem: '/src/assets/images/produto_colar_veneziana_1797913143232.jpg',
-      criado_em: diasAtras(38),
-    },
-    {
-      id: 3,
-      loja_id: 1,
-      nome: 'Pulseira Riviera Zircônia',
-      categoria: 'Pulseiras',
-      material: 'Prata 925',
-      preco: 489.0,
-      estoque: 3,
-      ativo: true,
-      imagem: '/src/assets/images/produto_pulseira_riviera_1797913145173.jpg',
-      criado_em: diasAtras(32),
-    },
-    {
-      id: 4,
-      loja_id: 1,
-      nome: 'Brinco Argola Escultural',
-      categoria: 'Brincos',
-      material: 'Prata 925',
-      preco: 198.0,
-      estoque: 18,
-      ativo: true,
-      imagem: '/src/assets/images/produto_brinco_argola_1797913143151.jpg',
-      criado_em: diasAtras(25),
-    },
-    {
-      id: 5,
-      loja_id: 1,
-      nome: 'Choker Elos Ovais',
-      categoria: 'Colares',
-      material: 'Prata 925',
-      preco: 389.0,
-      estoque: 0,
-      ativo: true,
-      imagem: '/src/assets/images/produto_choker_elos_1797913144596.jpg',
-      criado_em: diasAtras(20),
-    },
-    {
-      id: 6,
-      loja_id: 1,
-      nome: 'Conjunto Minimalist Obsidiana',
-      categoria: 'Conjuntos',
-      material: 'Prata 925',
-      preco: 649.0,
-      estoque: 7,
-      ativo: true,
-      imagem: '/src/assets/images/hero_noir_prata_1797913141587.jpg',
-      criado_em: diasAtras(14),
-    },
-  ],
-  vendas: [
-    {
-      id: 1050,
-      loja_id: 1,
-      cliente: 'Camila Ferraz',
-      whatsapp: '5511971204498',
-      total: 319.0,
-      status: 'pendente',
-      estoque_baixado: false,
-      criado_em: diasAtras(0, 3),
-      itens: [
-        {
-          id: 14,
-          venda_id: 1050,
-          produto_id: 2,
-          produto_nome: 'Colar Veneziana Hexágono',
-          quantidade: 1,
-          preco_unitario: 319.0,
-        },
-      ],
-    },
-    {
-      id: 1049,
-      loja_id: 1,
-      cliente: 'Mariana Albuquerque',
-      whatsapp: '5511987654321',
-      total: 489.0,
-      status: 'pago',
-      estoque_baixado: true,
-      criado_em: diasAtras(1, 5),
-      itens: [
-        {
-          id: 13,
-          venda_id: 1049,
-          produto_id: 3,
-          produto_nome: 'Pulseira Riviera Zircônia',
-          quantidade: 1,
-          preco_unitario: 489.0,
-        },
-      ],
-    },
-    {
-      id: 1048,
-      loja_id: 1,
-      cliente: 'Beatriz Nogueira',
-      whatsapp: '5521994321180',
-      total: 568.9,
-      status: 'enviado',
-      estoque_baixado: true,
-      criado_em: diasAtras(3, 2),
-      itens: [
-        {
-          id: 11,
-          venda_id: 1048,
-          produto_id: 1,
-          produto_nome: 'Anel Solitário Lumière',
-          quantidade: 1,
-          preco_unitario: 249.9,
-        },
-        {
-          id: 12,
-          venda_id: 1048,
-          produto_id: 2,
-          produto_nome: 'Colar Veneziana Hexágono',
-          quantidade: 1,
-          preco_unitario: 319.0,
-        },
-      ],
-    },
-    {
-      id: 1047,
-      loja_id: 1,
-      cliente: 'Larissa Mendonça',
-      whatsapp: '5531991108844',
-      total: 649.0,
-      status: 'pago',
-      estoque_baixado: true,
-      criado_em: diasAtras(5, 6),
-      itens: [
-        {
-          id: 10,
-          venda_id: 1047,
-          produto_id: 6,
-          produto_nome: 'Conjunto Minimalist Obsidiana',
-          quantidade: 1,
-          preco_unitario: 649.0,
-        },
-      ],
-    },
-    {
-      id: 1046,
-      loja_id: 1,
-      cliente: 'Isabela Monteiro',
-      whatsapp: '5511964532201',
-      total: 396.0,
-      status: 'enviado',
-      estoque_baixado: true,
-      criado_em: diasAtras(9, 4),
-      itens: [
-        {
-          id: 9,
-          venda_id: 1046,
-          produto_id: 4,
-          produto_nome: 'Brinco Argola Escultural',
-          quantidade: 2,
-          preco_unitario: 198.0,
-        },
-      ],
-    },
-    {
-      id: 1045,
-      loja_id: 1,
-      cliente: 'Fernanda Cavalcanti',
-      whatsapp: '5511955430019',
-      total: 878.0,
-      status: 'pago',
-      estoque_baixado: true,
-      criado_em: diasAtras(14, 1),
-      itens: [
-        {
-          id: 7,
-          venda_id: 1045,
-          produto_id: 3,
-          produto_nome: 'Pulseira Riviera Zircônia',
-          quantidade: 1,
-          preco_unitario: 489.0,
-        },
-        {
-          id: 8,
-          venda_id: 1045,
-          produto_id: 5,
-          produto_nome: 'Choker Elos Ovais',
-          quantidade: 1,
-          preco_unitario: 389.0,
-        },
-      ],
-    },
-    {
-      id: 1044,
-      loja_id: 1,
-      cliente: 'Renata Siqueira',
-      whatsapp: '5541998761234',
-      total: 249.9,
-      status: 'cancelado',
-      estoque_baixado: false,
-      criado_em: diasAtras(19, 3),
-      itens: [
-        {
-          id: 6,
-          venda_id: 1044,
-          produto_id: 1,
-          produto_nome: 'Anel Solitário Lumière',
-          quantidade: 1,
-          preco_unitario: 249.9,
-        },
-      ],
-    },
-    {
-      id: 1043,
-      loja_id: 1,
-      cliente: 'Sophia Duarte',
-      whatsapp: '5511988112299',
-      total: 1138.0,
-      status: 'enviado',
-      estoque_baixado: true,
-      criado_em: diasAtras(24, 5),
-      itens: [
-        {
-          id: 4,
-          venda_id: 1043,
-          produto_id: 6,
-          produto_nome: 'Conjunto Minimalist Obsidiana',
-          quantidade: 1,
-          preco_unitario: 649.0,
-        },
-        {
-          id: 5,
-          venda_id: 1043,
-          produto_id: 3,
-          produto_nome: 'Pulseira Riviera Zircônia',
-          quantidade: 1,
-          preco_unitario: 489.0,
-        },
-      ],
-    },
-    {
-      id: 1042,
-      loja_id: 1,
-      cliente: 'Gabriela Peixoto',
-      whatsapp: '5521982347765',
-      total: 517.0,
-      status: 'pago',
-      estoque_baixado: true,
-      criado_em: diasAtras(42, 2),
-      itens: [
-        {
-          id: 2,
-          venda_id: 1042,
-          produto_id: 2,
-          produto_nome: 'Colar Veneziana Hexágono',
-          quantidade: 1,
-          preco_unitario: 319.0,
-        },
-        {
-          id: 3,
-          venda_id: 1042,
-          produto_id: 4,
-          produto_nome: 'Brinco Argola Escultural',
-          quantidade: 1,
-          preco_unitario: 198.0,
-        },
-      ],
-    },
-    {
-      id: 1041,
-      loja_id: 1,
-      cliente: 'Juliana Rezende',
-      whatsapp: '5511977318842',
-      total: 749.7,
-      status: 'enviado',
-      estoque_baixado: true,
-      criado_em: diasAtras(68, 4),
-      itens: [
-        {
-          id: 1,
-          venda_id: 1041,
-          produto_id: 1,
-          produto_nome: 'Anel Solitário Lumière',
-          quantidade: 3,
-          preco_unitario: 249.9,
-        },
-      ],
-    },
-  ],
+  produtos: [],
+  vendas: [],
 };
 
 // ============================================================================
@@ -1033,6 +711,50 @@ export async function buscarLojaPorId(lojaId) {
   }
   const loja = estadoMemoria.lojas.find((l) => l.id === Number(lojaId));
   return normalizarLoja(loja || null);
+}
+
+export async function excluirLoja(lojaId) {
+  const pool = await obterPoolPostgres();
+  if (pool) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `DELETE FROM venda_itens
+         WHERE venda_id IN (SELECT id FROM vendas WHERE loja_id = $1)`,
+        [lojaId]
+      );
+      await client.query('DELETE FROM vendas WHERE loja_id = $1', [lojaId]);
+      await client.query('DELETE FROM produtos WHERE loja_id = $1', [lojaId]);
+      await client.query('DELETE FROM usuarios_admin WHERE loja_id = $1', [lojaId]);
+      const { rowCount } = await client.query('DELETE FROM lojas WHERE id = $1', [lojaId]);
+      await client.query('COMMIT');
+      return rowCount > 0;
+    } catch (erro) {
+      await client.query('ROLLBACK');
+      throw erro;
+    } finally {
+      client.release();
+    }
+  }
+
+  if (!estadoMemoria.lojas.some((loja) => loja.id === Number(lojaId))) {
+    return false;
+  }
+
+  estadoMemoria.vendas = estadoMemoria.vendas.filter(
+    (venda) => venda.loja_id !== Number(lojaId)
+  );
+  estadoMemoria.produtos = estadoMemoria.produtos.filter(
+    (produto) => produto.loja_id !== Number(lojaId)
+  );
+  estadoMemoria.usuariosAdmin = estadoMemoria.usuariosAdmin.filter(
+    (usuario) => usuario.loja_id !== Number(lojaId)
+  );
+  estadoMemoria.lojas = estadoMemoria.lojas.filter(
+    (loja) => loja.id !== Number(lojaId)
+  );
+  return true;
 }
 
 export async function atualizarLoja(lojaId, dados) {

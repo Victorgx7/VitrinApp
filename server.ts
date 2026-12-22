@@ -4,16 +4,13 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
 import {
-  EMAIL_ADMIN_PADRAO_LOJA_1,
   emitirTokenSessaoAdmin,
   extrairTokenBearer,
   formatarUsuarioResposta,
   gerarHashSenha,
   getLojaIdAtual,
   getUsuarioAdminAtual,
-  senhaEnvAdminAtiva,
   verificarHashSenha,
-  verificarSenhaEnvAdmin,
   verificarTokenSessaoAdmin,
 } from './src/lib/auth.js';
 import {
@@ -24,10 +21,9 @@ import {
   buscarLojaPublicaPorSlug,
   buscarProdutoPorId,
   buscarUsuarioAdminPorEmail,
-  contarUsuariosLoja,
   criarProduto,
-  criarUsuarioAdmin,
   criarVenda,
+  excluirLoja,
   excluirProduto,
   excluirVenda,
   listarProdutos,
@@ -71,12 +67,6 @@ function exigirAdminAutenticado(req: AdminRequest, res: Response, next: NextFunc
   return next();
 }
 
-async function loja1PrecisaConfigurarSenhaInicial(): Promise<boolean> {
-  if (senhaEnvAdminAtiva()) return false;
-  const totalLoja1 = await contarUsuariosLoja(1);
-  return totalLoja1 === 0;
-}
-
 async function iniciarServidor() {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
@@ -90,65 +80,22 @@ async function iniciarServidor() {
       const token = extrairTokenBearer(req);
       const sessao = verificarTokenSessaoAdmin(token);
       if (sessao) {
-        req.adminSession = sessao;
+        const lojaExistente = await buscarLojaPorId(sessao.loja_id);
+        if (lojaExistente) {
+          req.adminSession = sessao;
+          return res.json({
+            autenticado: true,
+            usuario: getUsuarioAdminAtual(req),
+          });
+        }
       }
-      const precisaConfigurarSenha = await loja1PrecisaConfigurarSenhaInicial();
       return res.json({
-        precisaConfigurarSenha,
-        emailPadraoLoja1: EMAIL_ADMIN_PADRAO_LOJA_1,
-        autenticado: Boolean(sessao),
-        usuario: sessao ? getUsuarioAdminAtual(req) : null,
+        autenticado: false,
+        usuario: null,
       });
     } catch (erro) {
       console.error('Erro em GET /api/auth/status:', erro);
       return res.status(500).json({ erro: 'Erro ao verificar status de autenticação.' });
-    }
-  });
-
-  // Configuração única de primeiro acesso para a Loja #1 (GabyPratas)
-  app.post('/api/auth/setup', async (req: Request, res: Response) => {
-    try {
-      const precisa = await loja1PrecisaConfigurarSenhaInicial();
-      if (!precisa) {
-        return res.status(400).json({
-          erro: 'O administrador inicial da loja principal já foi configurado.',
-        });
-      }
-
-      const { nome, email, senha } = req.body || {};
-      const emailFinal = String(email || EMAIL_ADMIN_PADRAO_LOJA_1)
-        .trim()
-        .toLowerCase();
-      const nomeFinal = String(nome || 'GabyPratas').trim();
-      const senhaLimpa = String(senha || '').trim();
-
-      if (!EMAIL_REGEX.test(emailFinal)) {
-        return res.status(400).json({ erro: 'Informe um endereço de e-mail válido.' });
-      }
-      if (senhaLimpa.length < 6) {
-        return res.status(400).json({ erro: 'A senha deve ter pelo menos 6 caracteres.' });
-      }
-
-      const usuarioCriado = await criarUsuarioAdmin({
-        loja_id: 1,
-        nome: nomeFinal.length >= 2 ? nomeFinal : 'GabyPratas',
-        email: emailFinal,
-        senha_hash: gerarHashSenha(senhaLimpa),
-        papel: 'dono',
-      });
-
-      const token = emitirTokenSessaoAdmin(usuarioCriado);
-      return res.status(201).json({
-        token,
-        usuario: formatarUsuarioResposta(usuarioCriado),
-      });
-    } catch (erro: unknown) {
-      const err = erro as { code?: string; message?: string };
-      if (err?.code === 'EMAIL_EM_USO' || err?.code === '23505') {
-        return res.status(409).json({ erro: 'Este e-mail já está cadastrado.' });
-      }
-      console.error('Erro em POST /api/auth/setup:', erro);
-      return res.status(500).json({ erro: 'Não foi possível concluir a configuração inicial.' });
     }
   });
 
@@ -208,46 +155,16 @@ async function iniciarServidor() {
       const emailLimpo = String(email || '').trim().toLowerCase();
       const senhaEntrada = String(senha || '');
 
-      if (!senhaEntrada) {
-        return res.status(400).json({ erro: 'Informe sua senha para entrar.' });
+      if (!emailLimpo || !senhaEntrada) {
+        return res.status(400).json({ erro: 'Informe seu e-mail e senha para entrar.' });
       }
 
-      // 1. Verifica usuário cadastrado em usuarios_admin pelo e-mail
-      if (emailLimpo) {
-        const usuarioDb = await buscarUsuarioAdminPorEmail(emailLimpo);
-        if (usuarioDb) {
-          const senhaEnvValidaLoja1 =
-            Number(usuarioDb.loja_id) === 1 && verificarSenhaEnvAdmin(senhaEntrada);
-          const senhaHashValida = verificarHashSenha(senhaEntrada, usuarioDb.senha_hash);
-
-          if (senhaEnvValidaLoja1 || senhaHashValida) {
-            const token = emitirTokenSessaoAdmin(usuarioDb);
-            return res.json({
-              token,
-              usuario: formatarUsuarioResposta(usuarioDb),
-            });
-          }
-          return res.status(401).json({ erro: 'E-mail ou senha inválidos.' });
-        }
-      }
-
-      // 2. Fallback seguro: senha mestra ADMIN_PASSWORD para a Loja #1 (GabyPratas)
-      if (
-        senhaEnvAdminAtiva() &&
-        (!emailLimpo || emailLimpo === EMAIL_ADMIN_PADRAO_LOJA_1) &&
-        verificarSenhaEnvAdmin(senhaEntrada)
-      ) {
-        const usuarioLoja1 = {
-          id: 0,
-          loja_id: 1,
-          nome: 'GabyPratas',
-          email: EMAIL_ADMIN_PADRAO_LOJA_1,
-          papel: 'dono',
-        };
-        const token = emitirTokenSessaoAdmin(usuarioLoja1);
+      const usuarioDb = await buscarUsuarioAdminPorEmail(emailLimpo);
+      if (usuarioDb && verificarHashSenha(senhaEntrada, usuarioDb.senha_hash)) {
+        const token = emitirTokenSessaoAdmin(usuarioDb);
         return res.json({
           token,
-          usuario: formatarUsuarioResposta(usuarioLoja1),
+          usuario: formatarUsuarioResposta(usuarioDb),
         });
       }
 
@@ -271,6 +188,9 @@ async function iniciarServidor() {
       const lojaId = getLojaIdAtual(req);
       const dias = Number(req.query.dias || 30);
       const resumo = await obterResumoDashboard(lojaId, dias);
+      if (!resumo.loja) {
+        return res.status(401).json({ erro: 'Sessão inválida ou loja não encontrada.' });
+      }
       return res.json({
         ...resumo,
         usuario: getUsuarioAdminAtual(req),
@@ -365,6 +285,32 @@ async function iniciarServidor() {
       }
       console.error('Erro em PATCH /api/admin/loja:', erro);
       return res.status(500).json({ erro: 'Erro ao atualizar a aparência da loja.' });
+    }
+  });
+
+  adminRouter.delete('/loja', async (req: AdminRequest, res: Response) => {
+    if (req.adminSession?.papel !== 'dono') {
+      return res.status(403).json({ erro: 'Somente o proprietário pode excluir a loja.' });
+    }
+
+    try {
+      const lojaId = getLojaIdAtual(req);
+      const loja = await buscarLojaPorId(lojaId);
+      if (!loja) {
+        return res.status(404).json({ erro: 'Loja não encontrada.' });
+      }
+      if (String(req.body?.confirmacao || '').trim() !== loja.slug) {
+        return res.status(400).json({ erro: 'Digite o endereço da loja corretamente para confirmar.' });
+      }
+
+      const removida = await excluirLoja(lojaId);
+      if (!removida) {
+        return res.status(404).json({ erro: 'Loja não encontrada.' });
+      }
+      return res.json({ sucesso: true });
+    } catch (erro) {
+      console.error('Erro em DELETE /api/admin/loja:', erro);
+      return res.status(500).json({ erro: 'Não foi possível excluir a loja.' });
     }
   });
 
@@ -651,7 +597,7 @@ async function iniciarServidor() {
 
   const PORT = 3000;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Servidor SASS_ecommerce ativo em http://localhost:${PORT}`);
+    console.log(`Servidor VitrinApp ativo em http://localhost:${PORT}`);
   });
 }
 

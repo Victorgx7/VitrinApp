@@ -1,4 +1,4 @@
-# SASS_ecommerce — Plataforma SaaS Multi-Tenant de Vitrine & Gestão Comercial
+# VitrinApp — Plataforma SaaS Multi-Tenant de Vitrine & Gestão Comercial
 
 Aplicação full-stack multi-tenant com **vitrine pública configurável por loja (`/[slug]`)** e **painel administrativo isolado por lojista (`/admin`)**. A Loja #1 vem pronta para a **GabyPratas** (joias em Prata 925), e qualquer novo lojista pode criar sua própria loja em qualquer segmento (Moda, Cosméticos, Calçados, Eletrônicos, Joias ou Loja Geral) com catálogo, cores, banner, categorias, diferenciais e pedidos via WhatsApp 100% independentes.
 
@@ -19,6 +19,7 @@ Aplicação full-stack multi-tenant com **vitrine pública configurável por loj
 - **Produtos & Estoque (`/admin/produtos`):** CRUD completo em modal usando as categorias e o rótulo de especificação configurados pela própria loja.
 - **Vendas & Pedidos (`/admin/vendas`):** gestão de pedidos com atualização de status (`pendente`, `pago`, `enviado`, `cancelado`) e **baixa/estorno automático de estoque**.
 - **Aparência & Tema (`/admin/aparencia`):** editor completo em abas (**Marca & Tema**, **Banner**, **Categorias** e **Diferenciais**) com **prévia ao vivo**.
+- **Exclusão de loja:** somente o proprietário pode excluir a loja; a confirmação exige digitar o endereço da vitrine e remove permanentemente os dados associados.
 
 ---
 

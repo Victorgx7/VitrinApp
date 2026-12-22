@@ -23,9 +23,9 @@ import { AdminLogin } from './pages/AdminLogin';
 import { VitrinePublica } from './pages/VitrinePublica';
 
 function normalizarCaminho(pathname: string): string {
-  if (!pathname || pathname === '/') return '/gabypratas';
+  if (!pathname || pathname === '/') return '/';
   const limpo = pathname.replace(/\/+$/, '');
-  return limpo || '/gabypratas';
+  return limpo || '/';
 }
 
 export default function App() {
@@ -36,10 +36,8 @@ export default function App() {
   const [buscaGlobal, setBuscaGlobal] = useState<string>('');
 
   // Autenticação multi-lojista (token em memória, sem localStorage)
-  const [verificandoAuth, setVerificandoAuth] = useState(true);
+  const [verificandoAuth, setVerificandoAuth] = useState(false);
   const [adminAutenticado, setAdminAutenticado] = useState(false);
-  const [precisaConfigurarSenha, setPrecisaConfigurarSenha] = useState(false);
-  const [emailPadraoLoja1, setEmailPadraoLoja1] = useState('admin@gabypratas.com.br');
 
   // Estado sincronizado com a API administrativa do tenant logado
   const [resumo, setResumo] = useState<ResumoDashboard | null>(null);
@@ -84,6 +82,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const ehRotaInicioSaaS = rotaAtual === '/';
   const ehRotaAdmin = rotaAtual === '/admin' || rotaAtual.startsWith('/admin/');
 
   useEffect(() => {
@@ -97,8 +96,6 @@ export default function App() {
       try {
         const status = await api.obterStatusAuth();
         if (!cancelado) {
-          setPrecisaConfigurarSenha(status.precisaConfigurarSenha);
-          if (status.emailPadraoLoja1) setEmailPadraoLoja1(status.emailPadraoLoja1);
           setAdminAutenticado(status.autenticado);
           if (status.usuario) setUsuario(status.usuario);
         }
@@ -168,19 +165,6 @@ export default function App() {
     }
   }, [ehRotaAdmin, adminAutenticado, periodo, carregarDadosAdmin]);
 
-  async function handleConfigurarSenhaInicial(dados: {
-    nome: string;
-    email: string;
-    senha: string;
-  }) {
-    const res = await api.configurarSenhaInicial(dados);
-    definirTokenAdmin(res.token);
-    setUsuario(res.usuario);
-    setPrecisaConfigurarSenha(false);
-    setAdminAutenticado(true);
-    navegar('/admin');
-    mostrarToast('Conta administrativa ativada com sucesso.');
-  }
 
   async function handleFazerLogin(dados: { email: string; senha: string }) {
     const res = await api.fazerLoginAdmin(dados);
@@ -303,9 +287,31 @@ export default function App() {
     }
   }
 
-  // 1. Vitrine Pública (/[slug] ou /)
+  async function handleExcluirLoja(confirmacao: string) {
+    try {
+      await api.excluirLoja(confirmacao);
+      encerrarSessao('/admin/cadastro');
+    } catch (err) {
+      mostrarToast(err instanceof Error ? err.message : 'Erro ao excluir loja.', 'erro');
+      throw err;
+    }
+  }
+
+  // 1. Entrada principal do SaaS (/): leva direto para criar uma nova loja
+  if (ehRotaInicioSaaS) {
+    return (
+      <AdminLogin
+        modoInicial="cadastro"
+        onFazerLogin={handleFazerLogin}
+        onCriarNovaLoja={handleCriarNovaLoja}
+        onVoltarVitrine={loja?.slug ? () => navegar(`/${loja.slug}`) : undefined}
+      />
+    );
+  }
+
+  // 2. Vitrine Pública (/[slug])
   if (!ehRotaAdmin) {
-    const slug = rotaAtual.replace(/^\//, '').split('/')[0] || 'gabypratas';
+    const slug = rotaAtual.replace(/^\//, '').split('/')[0];
     return (
       <VitrinePublica
         slug={slug}
@@ -320,7 +326,7 @@ export default function App() {
     );
   }
 
-  // 2. Verificação de privilégio para qualquer rota /admin*
+  // 3. Verificação de privilégio para qualquer rota /admin*
   if (verificandoAuth) {
     return (
       <div className="min-h-screen bg-onyx text-ink-primary flex items-center justify-center">
@@ -335,17 +341,14 @@ export default function App() {
     return (
       <AdminLogin
         modoInicial={rotaAtual === '/admin/cadastro' ? 'cadastro' : 'entrar'}
-        precisaConfigurarSenha={precisaConfigurarSenha}
-        emailPadraoLoja1={emailPadraoLoja1}
-        onConfigurarSenhaInicial={handleConfigurarSenhaInicial}
         onFazerLogin={handleFazerLogin}
         onCriarNovaLoja={handleCriarNovaLoja}
-        onVoltarVitrine={() => navegar(`/${loja?.slug || 'gabypratas'}`)}
+        onVoltarVitrine={loja?.slug ? () => navegar(`/${loja.slug}`) : undefined}
       />
     );
   }
 
-  // 3. Painel Administrativo Autenticado (isolado no loja_id do lojista)
+  // 4. Painel Administrativo Autenticado (isolado no loja_id do lojista)
   return (
     <AdminLayout
       rotaAtual={rotaAtual}
@@ -361,7 +364,7 @@ export default function App() {
         setProdutoEmEdicao(null);
         setModalProdutoAberto(true);
       }}
-      onCriarOutraLoja={() => encerrarSessao('/admin/cadastro')}
+      onCriarOutraLoja={() => encerrarSessao('/')}
       onSair={() => encerrarSessao('/admin/login')}
       toasts={toasts}
     >
@@ -419,8 +422,10 @@ export default function App() {
       {rotaAtual === '/admin/aparencia' && (
         <AdminAparencia
           loja={loja}
+          podeExcluirLoja={usuario?.papel === 'dono'}
           navegar={navegar}
           onSalvarLoja={handleSalvarLoja}
+          onExcluirLoja={handleExcluirLoja}
         />
       )}
 

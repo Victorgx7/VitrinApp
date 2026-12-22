@@ -1,16 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Lock, ShieldCheck, Store } from 'lucide-react';
+import { ArrowLeft, Lock, Store } from 'lucide-react';
 import { PRESETS_NICHO } from '../types/loja';
 
 interface AdminLoginProps {
   modoInicial?: 'entrar' | 'cadastro';
-  precisaConfigurarSenha: boolean;
-  emailPadraoLoja1: string;
-  onConfigurarSenhaInicial: (dados: {
-    nome: string;
-    email: string;
-    senha: string;
-  }) => Promise<void>;
   onFazerLogin: (dados: { email: string; senha: string }) => Promise<void>;
   onCriarNovaLoja: (dados: {
     nomeLoja: string;
@@ -21,7 +14,7 @@ interface AdminLoginProps {
     email: string;
     senha: string;
   }) => Promise<void>;
-  onVoltarVitrine: () => void;
+  onVoltarVitrine?: () => void;
 }
 
 function gerarSlugSeguro(texto: string): string {
@@ -35,21 +28,16 @@ function gerarSlugSeguro(texto: string): string {
 }
 
 export function AdminLogin({
-  modoInicial = 'entrar',
-  precisaConfigurarSenha,
-  emailPadraoLoja1,
-  onConfigurarSenhaInicial,
+  modoInicial = 'cadastro',
   onFazerLogin,
   onCriarNovaLoja,
   onVoltarVitrine,
 }: AdminLoginProps) {
   const [modo, setModo] = useState<'entrar' | 'cadastro'>(modoInicial);
 
-  // Estado: Login / Setup Loja 1
-  const [nomeSetup, setNomeSetup] = useState('GabyPratas');
-  const [emailLogin, setEmailLogin] = useState(emailPadraoLoja1 || 'admin@gabypratas.com.br');
+  // Estado: Login
+  const [emailLogin, setEmailLogin] = useState('');
   const [senhaLogin, setSenhaLogin] = useState('');
-  const [confirmacaoSetup, setConfirmacaoSetup] = useState('');
 
   // Estado: Cadastro SaaS (Nova Loja)
   const [nomeLoja, setNomeLoja] = useState('');
@@ -79,33 +67,13 @@ export function AdminLogin({
     e.preventDefault();
     setErro('');
 
-    if (precisaConfigurarSenha) {
-      if (senhaLogin.trim().length < 6) {
-        setErro('Escolha uma senha com pelo menos 6 caracteres.');
-        return;
-      }
-      if (senhaLogin !== confirmacaoSetup) {
-        setErro('A confirmação da senha não confere.');
-        return;
-      }
-    }
-
     setCarregando(true);
     try {
-      if (precisaConfigurarSenha) {
-        await onConfigurarSenhaInicial({
-          nome: nomeSetup.trim() || 'GabyPratas',
-          email: emailLogin.trim(),
-          senha: senhaLogin,
-        });
-      } else {
-        await onFazerLogin({
-          email: emailLogin.trim(),
-          senha: senhaLogin,
-        });
-      }
+      await onFazerLogin({
+        email: emailLogin.trim(),
+        senha: senhaLogin,
+      });
       setSenhaLogin('');
-      setConfirmacaoSetup('');
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Não foi possível autenticar.');
     } finally {
@@ -157,48 +125,26 @@ export function AdminLogin({
           <div className="flex h-12 w-12 items-center justify-center border border-hairline bg-onyx text-silver">
             {modo === 'cadastro' ? (
               <Store className="h-5 w-5 stroke-[1.5]" />
-            ) : precisaConfigurarSenha ? (
-              <ShieldCheck className="h-5 w-5 stroke-[1.5]" />
             ) : (
               <Lock className="h-5 w-5 stroke-[1.5]" />
             )}
           </div>
 
           <span className="mt-5 text-[10px] font-normal uppercase tracking-[0.28em] text-silver">
-            SASS_ecommerce · Acesso Lojista
+            VitrinApp · Plataforma Multi-Lojas
           </span>
           <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-ink-primary">
-            {modo === 'cadastro'
-              ? 'Criar Nova Loja'
-              : precisaConfigurarSenha
-                ? 'Ativar Conta Principal'
-                : 'Painel Administrativo'}
+            {modo === 'cadastro' ? 'Criar Nova Loja' : 'Painel Administrativo'}
           </h1>
           <p className="mt-2 max-w-sm text-xs font-light leading-relaxed text-ink-secondary">
             {modo === 'cadastro'
               ? 'Lance uma vitrine independente para qualquer segmento com catálogo, tema e pedidos via WhatsApp isolados.'
-              : precisaConfigurarSenha
-                ? 'Primeiro acesso detectado para a loja GabyPratas. Defina o e-mail e a senha do proprietário para proteger o painel.'
-                : 'Entre com seu e-mail e senha de lojista. O sistema direciona automaticamente para a sua loja.'}
+              : 'Entre com seu e-mail e senha de lojista. O sistema direciona automaticamente para a sua loja.'}
           </p>
         </div>
 
-        {/* Seletor de Modo: Entrar vs Criar Nova Loja */}
+        {/* Seletor de Modo: Criar Nova Loja vs Entrar na Loja */}
         <div className="mt-7 grid grid-cols-2 border border-hairline bg-onyx p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setModo('entrar');
-              setErro('');
-            }}
-            className={`py-2.5 text-[11px] uppercase tracking-luxury transition-colors whitespace-nowrap ${
-              modo === 'entrar'
-                ? 'bg-silver-light font-semibold text-onyx'
-                : 'text-ink-secondary hover:text-ink-primary'
-            }`}
-          >
-            {precisaConfigurarSenha ? 'Ativar Loja #1' : 'Entrar na Loja'}
-          </button>
           <button
             type="button"
             onClick={() => {
@@ -213,6 +159,20 @@ export function AdminLogin({
           >
             Criar Nova Loja
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setModo('entrar');
+              setErro('');
+            }}
+            className={`py-2.5 text-[11px] uppercase tracking-luxury transition-colors whitespace-nowrap ${
+              modo === 'entrar'
+                ? 'bg-silver-light font-semibold text-onyx'
+                : 'text-ink-secondary hover:text-ink-primary'
+            }`}
+          >
+            Entrar na Loja
+          </button>
         </div>
 
         {erro && (
@@ -223,26 +183,6 @@ export function AdminLogin({
 
         {modo === 'entrar' ? (
           <form onSubmit={handleSubmitEntrar} className="mt-6 space-y-4">
-            {precisaConfigurarSenha && (
-              <div>
-                <label
-                  htmlFor="setup-nome"
-                  className="mb-1.5 block text-[10px] font-medium uppercase tracking-luxury text-ink-secondary"
-                >
-                  Nome do Responsável
-                </label>
-                <input
-                  id="setup-nome"
-                  type="text"
-                  value={nomeSetup}
-                  onChange={(e) => setNomeSetup(e.target.value)}
-                  placeholder="Ex.: GabyPratas"
-                  required
-                  className="w-full border border-hairline bg-onyx px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-silver focus:outline-none"
-                />
-              </div>
-            )}
-
             <div>
               <label
                 htmlFor="admin-email"
@@ -255,7 +195,8 @@ export function AdminLogin({
                 type="email"
                 value={emailLogin}
                 onChange={(e) => setEmailLogin(e.target.value)}
-                placeholder="admin@sualoja.com.br"
+                placeholder="voce@sualoja.com"
+                autoFocus
                 required
                 className="w-full border border-hairline bg-onyx px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-silver focus:outline-none"
               />
@@ -266,50 +207,25 @@ export function AdminLogin({
                 htmlFor="admin-password"
                 className="mb-1.5 block text-[10px] font-medium uppercase tracking-luxury text-ink-secondary"
               >
-                {precisaConfigurarSenha ? 'Nova Senha Administrativa' : 'Senha'}
+                Senha
               </label>
               <input
                 id="admin-password"
                 type="password"
                 value={senhaLogin}
                 onChange={(e) => setSenhaLogin(e.target.value)}
-                placeholder={precisaConfigurarSenha ? 'Mínimo de 6 caracteres' : 'Digite sua senha'}
-                autoFocus={!precisaConfigurarSenha}
+                placeholder="Digite sua senha"
                 required
                 className="w-full border border-hairline bg-onyx px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-silver focus:outline-none"
               />
             </div>
-
-            {precisaConfigurarSenha && (
-              <div>
-                <label
-                  htmlFor="admin-password-confirm"
-                  className="mb-1.5 block text-[10px] font-medium uppercase tracking-luxury text-ink-secondary"
-                >
-                  Confirmar Senha
-                </label>
-                <input
-                  id="admin-password-confirm"
-                  type="password"
-                  value={confirmacaoSetup}
-                  onChange={(e) => setConfirmacaoSetup(e.target.value)}
-                  placeholder="Repita a senha escolhida"
-                  required
-                  className="w-full border border-hairline bg-onyx px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-silver focus:outline-none"
-                />
-              </div>
-            )}
 
             <button
               type="submit"
               disabled={carregando}
               className="mt-2 w-full bg-silver-light py-3.5 text-xs font-semibold uppercase tracking-luxury text-onyx transition-all duration-300 ease-luxury hover:bg-ink-primary disabled:opacity-50"
             >
-              {carregando
-                ? 'Verificando...'
-                : precisaConfigurarSenha
-                  ? 'Ativar Conta e Entrar'
-                  : 'Entrar no Painel'}
+              {carregando ? 'Verificando...' : 'Entrar no Painel'}
             </button>
           </form>
         ) : (
@@ -328,6 +244,7 @@ export function AdminLogin({
                   value={nomeLoja}
                   onChange={(e) => setNomeLoja(e.target.value)}
                   placeholder="Ex.: Atelier Solis"
+                  autoFocus
                   required
                   className="w-full border border-hairline bg-onyx px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-silver focus:outline-none"
                 />
@@ -467,14 +384,20 @@ export function AdminLogin({
         )}
 
         <div className="mt-8 border-t border-hairline pt-5 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onVoltarVitrine}
-            className="inline-flex items-center gap-2 text-[11px] uppercase tracking-luxury text-ink-secondary transition-colors hover:text-ink-primary"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 stroke-[1.5]" />
-            <span>Voltar à Vitrine</span>
-          </button>
+          {onVoltarVitrine ? (
+            <button
+              type="button"
+              onClick={onVoltarVitrine}
+              className="inline-flex items-center gap-2 text-[11px] uppercase tracking-luxury text-ink-secondary transition-colors hover:text-ink-primary"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 stroke-[1.5]" />
+              <span>Voltar à Vitrine</span>
+            </button>
+          ) : (
+            <span className="text-[10px] uppercase tracking-luxury text-ink-secondary/75">
+              Vitrine + Painel Isolado
+            </span>
+          )}
 
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink-secondary/75">
             Multi-Tenant SaaS

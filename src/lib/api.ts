@@ -55,18 +55,9 @@ export const api = {
   // Autenticação & Onboarding Multi-Lojista
   obterStatusAuth() {
     return requisitar<{
-      precisaConfigurarSenha: boolean;
-      emailPadraoLoja1?: string;
       autenticado: boolean;
       usuario: UsuarioAdmin | null;
     }>('/api/auth/status', undefined, true);
-  },
-
-  configurarSenhaInicial(dados: { nome: string; email: string; senha: string }) {
-    return requisitar<{ token: string; usuario: UsuarioAdmin }>('/api/auth/setup', {
-      method: 'POST',
-      body: JSON.stringify(dados),
-    });
   },
 
   fazerLoginAdmin(dados: { email: string; senha: string }) {
@@ -106,6 +97,17 @@ export const api = {
       {
         method: 'PATCH',
         body: JSON.stringify(dados),
+      },
+      true
+    );
+  },
+
+  excluirLoja(confirmacao: string) {
+    return requisitar<{ sucesso: boolean }>(
+      '/api/admin/loja',
+      {
+        method: 'DELETE',
+        body: JSON.stringify({ confirmacao }),
       },
       true
     );
