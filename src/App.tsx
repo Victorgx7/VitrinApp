@@ -424,8 +424,14 @@ export default function App() {
       {rotaAtual === '/admin/aparencia' && (
         <AdminAparencia
           loja={loja}
+          carregandoProdutos={carregando}
+          temProdutoAtivo={produtos.some((produto) => produto.ativo)}
           podeExcluirLoja={usuario?.papel === 'dono'}
           navegar={navegar}
+          onAbrirNovoProduto={() => {
+            setProdutoEmEdicao(null);
+            setModalProdutoAberto(true);
+          }}
           onSalvarLoja={handleSalvarLoja}
           onExcluirLoja={handleExcluirLoja}
         />

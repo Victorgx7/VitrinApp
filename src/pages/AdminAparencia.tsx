@@ -30,8 +30,11 @@ import { ImagemJoia } from '../components/ImagemJoia';
 
 interface AdminAparenciaProps {
   loja: Loja | null;
+  carregandoProdutos: boolean;
+  temProdutoAtivo: boolean;
   podeExcluirLoja: boolean;
   navegar: (caminho: string) => void;
+  onAbrirNovoProduto: () => void;
   onSalvarLoja: (dados: Partial<Loja>) => Promise<void>;
   onExcluirLoja: (confirmacao: string) => Promise<void>;
 }
@@ -93,8 +96,11 @@ type AbaEditor = 'marca' | 'banner' | 'catalogo' | 'diferenciais';
 
 export function AdminAparencia({
   loja,
+  carregandoProdutos,
+  temProdutoAtivo,
   podeExcluirLoja,
   navegar,
+  onAbrirNovoProduto,
   onSalvarLoja,
   onExcluirLoja,
 }: AdminAparenciaProps) {
@@ -323,6 +329,31 @@ export function AdminAparencia({
           </button>
         )}
       </div>
+
+      {!carregandoProdutos && !temProdutoAtivo && (
+        <section className="flex flex-col justify-between gap-4 border border-hairline bg-graphite p-5 sm:flex-row sm:items-center">
+          <div>
+            <span className="text-[10px] uppercase tracking-[0.28em] text-silver">
+              Próximo passo
+            </span>
+            <h2 className="mt-1 font-serif text-xl font-normal text-ink-primary">
+              Cadastre o primeiro produto
+            </h2>
+            <p className="mt-1 max-w-2xl text-xs font-light leading-relaxed text-ink-secondary">
+              Adicione pelo menos um produto ativo para que os clientes encontrem itens na sua
+              vitrine pública.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onAbrirNovoProduto}
+            className="inline-flex shrink-0 items-center justify-center gap-2 bg-silver-light px-5 py-3 text-[11px] font-semibold uppercase tracking-luxury text-onyx transition-colors hover:bg-ink-primary"
+          >
+            <Plus className="h-4 w-4 stroke-[2]" />
+            <span>Cadastrar primeiro produto</span>
+          </button>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         {/* Formulário em Abas */}
