@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { criarAppApi } from '../server';
+import { criarAppApi } from '../server.js';
 
 const app = criarAppApi();
 
