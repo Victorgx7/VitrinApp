@@ -66,4 +66,4 @@ Aplicação full-stack multi-tenant com **vitrine pública configurável por loj
 
 ### Deploy no Vercel
 
-O front-end Vite é publicado como conteúdo estático e as rotas `/api/*` são executadas como uma função Node em `api/[...path].ts`. Configure `DATABASE_URL` nas variáveis de ambiente do projeto Vercel para persistir lojas, usuários, produtos e pedidos; o modo em memória é apenas para desenvolvimento e não é persistente em funções serverless. Depois de publicar esta alteração, faça um novo deploy.
+O front-end Vite é publicado como conteúdo estático e as rotas `/api/*` são direcionadas por `vercel.json` para a função Node em `api/index.ts`, que encaminha cada caminho para o Express. Configure `DATABASE_URL` nas variáveis de ambiente do projeto Vercel para persistir lojas, usuários, produtos e pedidos; o modo em memória é apenas para desenvolvimento e não é persistente em funções serverless. Depois de publicar esta alteração, faça um novo deploy.
