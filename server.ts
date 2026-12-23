@@ -2,7 +2,6 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
 import {
   emitirTokenSessaoAdmin,
   extrairTokenBearer,
@@ -50,7 +49,6 @@ interface AdminRequest extends Request {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const app = express();
 
 function ehCategoriaTenis(categoria: unknown): boolean {
   return String(categoria || '')
@@ -91,7 +89,8 @@ function exigirAdminAutenticado(req: AdminRequest, res: Response, next: NextFunc
   return next();
 }
 
-async function iniciarServidor() {
+export function criarAppApi() {
+  const app = express();
   app.use(express.json({ limit: '2mb' }));
 
   // ==========================================================================
@@ -649,32 +648,37 @@ async function iniciarServidor() {
     }
   });
 
+  return app;
+}
+
+async function iniciarServidor() {
+  const app = criarAppApi();
+
   // ==========================================================================
   // FRONTEND VITE (DEV) OU ESTÁTICO (PRODUÇÃO)
   // ==========================================================================
 
-  if (!process.env.VERCEL) {
-    if (process.env.NODE_ENV !== 'production') {
-      const vite = await createViteServer({
-        server: { middlewareMode: true },
-        appType: 'spa',
-      });
-      app.use(vite.middlewares);
-    } else {
-      const distPath = path.resolve(__dirname, 'dist');
-      app.use(express.static(distPath));
-      app.get('*', (_req, res) => {
-        res.sendFile(path.join(distPath, 'index.html'));
-      });
-    }
-
-    const PORT = 3000;
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Servidor VitrinApp ativo em http://localhost:${PORT}`);
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(__dirname, 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
+  const PORT = 3000;
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor VitrinApp ativo em http://localhost:${PORT}`);
+  });
 }
 
-await iniciarServidor();
-
-export default app;
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  iniciarServidor();
+}
