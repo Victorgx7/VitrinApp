@@ -327,6 +327,13 @@ function obterPresetServidor(nicho) {
 }
 
 async function obterPoolPostgres() {
+  if (
+    process.env.VITRINAPP_USE_MEMORY_DB === 'true' &&
+    process.env.NODE_ENV !== 'production' &&
+    !process.env.VERCEL
+  ) {
+    return null;
+  }
   if (!process.env.DATABASE_URL) {
     return null;
   }
@@ -402,6 +409,25 @@ function sanitizarDiferenciais(lista, fallback) {
     }))
     .filter((item) => item.titulo.length > 0);
   return limpos.length > 0 ? limpos : fallback;
+}
+
+function ehCategoriaTenis(categoria) {
+  return String(categoria || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase() === 'tenis';
+}
+
+function normalizarTamanhos(tamanhos) {
+  if (!Array.isArray(tamanhos)) return [];
+  return Array.from(
+    new Set(
+      tamanhos
+        .map(Number)
+        .filter((tamanho) => Number.isInteger(tamanho) && tamanho >= 10 && tamanho <= 60)
+    )
+  ).sort((a, b) => a - b);
 }
 
 function normalizarLoja(registro) {
@@ -934,7 +960,7 @@ export async function buscarLojaPublicaPorSlug(slug) {
     if (!lojas[0]) return null;
     const loja = normalizarLoja(lojas[0]);
     const { rows: produtos } = await pool.query(
-      `SELECT id, loja_id, nome, categoria, material, preco::float AS preco, estoque, ativo, imagem, criado_em
+      `SELECT id, loja_id, nome, categoria, material, tamanhos, preco::float AS preco, estoque, ativo, imagem, criado_em
        FROM produtos
        WHERE loja_id = $1 AND ativo = TRUE
        ORDER BY estoque DESC, criado_em DESC`,
@@ -980,7 +1006,7 @@ export async function listarProdutos(lojaId, { filtro = 'todos', busca = '', cat
     }
 
     const { rows } = await pool.query(
-      `SELECT id, loja_id, nome, categoria, material, preco::float AS preco, estoque, ativo, imagem, criado_em
+      `SELECT id, loja_id, nome, categoria, material, tamanhos, preco::float AS preco, estoque, ativo, imagem, criado_em
        FROM produtos
        WHERE ${condicoes.join(' AND ')}
        ORDER BY criado_em DESC`,
@@ -1019,7 +1045,7 @@ export async function buscarProdutoPorId(lojaId, id) {
   const pool = await obterPoolPostgres();
   if (pool) {
     const { rows } = await pool.query(
-      `SELECT id, loja_id, nome, categoria, material, preco::float AS preco, estoque, ativo, imagem, criado_em
+      `SELECT id, loja_id, nome, categoria, material, tamanhos, preco::float AS preco, estoque, ativo, imagem, criado_em
        FROM produtos
        WHERE id = $1 AND loja_id = $2
        LIMIT 1`,
@@ -1039,6 +1065,7 @@ export async function criarProduto(lojaId, dados) {
     nome: String(dados.nome || '').trim(),
     categoria: String(dados.categoria || 'Destaques').trim(),
     material: String(dados.material || '').trim(),
+    tamanhos: normalizarTamanhos(dados.tamanhos),
     preco: Number(dados.preco),
     estoque: Math.max(0, Math.floor(Number(dados.estoque ?? 0))),
     ativo: dados.ativo !== undefined ? Boolean(dados.ativo) : true,
@@ -1048,14 +1075,15 @@ export async function criarProduto(lojaId, dados) {
   const pool = await obterPoolPostgres();
   if (pool) {
     const { rows } = await pool.query(
-      `INSERT INTO produtos (loja_id, nome, categoria, material, preco, estoque, ativo, imagem)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING id, loja_id, nome, categoria, material, preco::float AS preco, estoque, ativo, imagem, criado_em`,
+      `INSERT INTO produtos (loja_id, nome, categoria, material, tamanhos, preco, estoque, ativo, imagem)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id, loja_id, nome, categoria, material, tamanhos, preco::float AS preco, estoque, ativo, imagem, criado_em`,
       [
         lojaId,
         novoRegistro.nome,
         novoRegistro.categoria,
         novoRegistro.material,
+        JSON.stringify(novoRegistro.tamanhos),
         novoRegistro.preco,
         novoRegistro.estoque,
         novoRegistro.ativo,
@@ -1083,6 +1111,12 @@ export async function atualizarProduto(lojaId, id, dados) {
     nome: dados.nome !== undefined ? String(dados.nome).trim() : atual.nome,
     categoria: dados.categoria !== undefined ? String(dados.categoria).trim() : atual.categoria,
     material: dados.material !== undefined ? String(dados.material).trim() : atual.material || '',
+    tamanhos:
+      dados.tamanhos !== undefined
+        ? normalizarTamanhos(dados.tamanhos)
+        : dados.categoria !== undefined && !ehCategoriaTenis(dados.categoria)
+          ? []
+          : normalizarTamanhos(atual.tamanhos),
     preco: dados.preco !== undefined ? Number(dados.preco) : atual.preco,
     estoque:
       dados.estoque !== undefined ? Math.max(0, Math.floor(Number(dados.estoque))) : atual.estoque,
@@ -1094,13 +1128,14 @@ export async function atualizarProduto(lojaId, id, dados) {
   if (pool) {
     const { rows } = await pool.query(
       `UPDATE produtos
-       SET nome = $1, categoria = $2, material = $3, preco = $4, estoque = $5, ativo = $6, imagem = $7
-       WHERE id = $8 AND loja_id = $9
-       RETURNING id, loja_id, nome, categoria, material, preco::float AS preco, estoque, ativo, imagem, criado_em`,
+       SET nome = $1, categoria = $2, material = $3, tamanhos = $4, preco = $5, estoque = $6, ativo = $7, imagem = $8
+       WHERE id = $9 AND loja_id = $10
+       RETURNING id, loja_id, nome, categoria, material, tamanhos, preco::float AS preco, estoque, ativo, imagem, criado_em`,
       [
         atualizado.nome,
         atualizado.categoria,
         atualizado.material,
+        JSON.stringify(atualizado.tamanhos),
         atualizado.preco,
         atualizado.estoque,
         atualizado.ativo,
@@ -1173,7 +1208,8 @@ export async function listarVendas(lojaId, { status = '', busca = '', dias = 0 }
 
     const vendaIds = vendas.map((v) => v.id);
     const { rows: itens } = await pool.query(
-      `SELECT vi.id, vi.venda_id, vi.produto_id, p.nome AS produto_nome, vi.quantidade, vi.preco_unitario::float AS preco_unitario
+      `SELECT vi.id, vi.venda_id, vi.produto_id, p.nome AS produto_nome, vi.quantidade,
+              vi.preco_unitario::float AS preco_unitario, vi.tamanho
        FROM venda_itens vi
        LEFT JOIN produtos p ON p.id = vi.produto_id
        WHERE vi.venda_id = ANY($1::int[])`,
@@ -1246,6 +1282,12 @@ export async function criarVenda(lojaId, dados) {
           produto_nome: prod.nome,
           quantidade: qtd,
           preco_unitario: precoUnit,
+          tamanho:
+            item.tamanho !== undefined &&
+            item.tamanho !== null &&
+            Number.isInteger(Number(item.tamanho))
+              ? Number(item.tamanho)
+              : null,
         });
         if (baixarAgora) {
           await client.query(
@@ -1266,9 +1308,9 @@ export async function criarVenda(lojaId, dados) {
 
       for (const item of itensResolvidos) {
         await client.query(
-          `INSERT INTO venda_itens (venda_id, produto_id, quantidade, preco_unitario)
-           VALUES ($1, $2, $3, $4)`,
-          [venda.id, item.produto_id, item.quantidade, item.preco_unitario]
+          `INSERT INTO venda_itens (venda_id, produto_id, quantidade, preco_unitario, tamanho)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [venda.id, item.produto_id, item.quantidade, item.preco_unitario, item.tamanho]
         );
       }
 
@@ -1301,6 +1343,12 @@ export async function criarVenda(lojaId, dados) {
       venda_id: estadoMemoria.proximaVendaId,
       produto_id: prod.id,
       produto_nome: prod.nome,
+      tamanho:
+        item.tamanho !== undefined &&
+        item.tamanho !== null &&
+        Number.isInteger(Number(item.tamanho))
+          ? Number(item.tamanho)
+          : null,
       quantidade: qtd,
       preco_unitario: precoUnit,
     });

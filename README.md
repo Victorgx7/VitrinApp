@@ -10,13 +10,14 @@ Aplicação full-stack multi-tenant com **vitrine pública configurável por loj
 - **Identidade 100% configurável por loja:** cores (`--cor-primaria`, `--cor-secundaria`, `--cor-fundo`, `--cor-texto`), subtítulo da marca, banner editorial (imagem, título, destaque, subtítulo e botões), categorias da navbar, seção de diferenciais e rodapé.
 - **Estética Dark Luxury:** paleta padrão Ônix (`#0A0A0A`), Grafite (`#141414`), bordas finas (`#2A2A2A`), Prata (`#C0C0C0` / `#E5E5E5`) e tipografia **Playfair Display + Montserrat**.
 - **Navbar fixa responsiva:** efeito *backdrop blur*, categorias dinâmicas da loja com indicador animado, busca expansível (desktop e mobile), menu mobile e sacola com contador.
+- **Link público compartilhável:** cada loja tem um endereço `/<slug>` que abre somente a vitrine; o painel permite copiar o link ou compartilhá-lo pelo WhatsApp.
 - **Fechamento pelo WhatsApp:** cria um pré-pedido **`pendente`** (sem travar o estoque) e gera a mensagem pronta para o WhatsApp da loja com o número único `#ID`, itens e total.
 
 ### Painel Administrativo Multi-Lojista (`/admin/*`) — Acesso Restrito
 - **Login por lojista (`/admin/login`) e Criação de Novas Lojas (`/admin/cadastro`):** cada lojista entra com e-mail e senha verificados no servidor (`scrypt`) e o sistema identifica automaticamente qual `loja_id` ele gerencia. Clientes da vitrine pública não possuem acesso ao painel (`401 Unauthorized` em `/api/admin/*`).
 - **Modelos de Nicho (SaaS):** ao criar uma nova loja ou trocar de segmento em **Aparência & Tema**, o sistema pré-configura categorias, textos do banner, diferenciais e rótulo de especificação do produto (ex.: *Material*, *Tecido / Linha*, *Marca / Ativo*, *Acabamento*).
 - **Visão Geral (`/admin`):** 4 KPIs (Faturamento Confirmado, Pedidos Confirmados, Ticket Médio e Estoque Baixo), tabela rápida de produtos, vendas recentes, resumo da paleta ativa e gráfico de desempenho (7, 30 ou 90 dias).
-- **Produtos & Estoque (`/admin/produtos`):** CRUD completo em modal usando as categorias e o rótulo de especificação configurados pela própria loja.
+- **Produtos & Estoque (`/admin/produtos`):** CRUD completo em modal usando as categorias e o rótulo de especificação configurados pela própria loja. Para produtos na categoria **Tênis**, configure as numerações disponíveis; o cliente escolhe o número na vitrine e ele acompanha o pedido pelo WhatsApp.
 - **Vendas & Pedidos (`/admin/vendas`):** gestão de pedidos com atualização de status (`pendente`, `pago`, `enviado`, `cancelado`) e **baixa/estorno automático de estoque**.
 - **Aparência & Tema (`/admin/aparencia`):** editor completo em abas (**Marca & Tema**, **Banner**, **Categorias** e **Diferenciais**) com **prévia ao vivo**.
 - **Exclusão de loja:** somente o proprietário pode excluir a loja; a confirmação exige digitar o endereço da vitrine e remove permanentemente os dados associados.
@@ -56,6 +57,7 @@ Aplicação full-stack multi-tenant com **vitrine pública configurável por loj
 1. **Instalar dependências:** `npm install`
 2. **Variáveis de ambiente:** copie `.env.example` para `.env`.
    - `DATABASE_URL`: conexão PostgreSQL / Supabase *(opcional — sem ela o sistema usa fallback em memória com a GabyPratas pronta para testes)*.
+   - `VITRINAPP_USE_MEMORY_DB=true`: ignora o PostgreSQL somente em desenvolvimento local; os dados de teste são temporários e somem ao reiniciar o servidor.
    - `ADMIN_PASSWORD`: senha fixa opcional para a Loja #1 em produção.
    - `SESSION_SECRET`: chave secreta opcional para assinatura de sessões (recomendado em produção).
 3. **Banco de dados PostgreSQL / Supabase:** execute `schema.sql` para criar todas as tabelas (`lojas`, `usuarios_admin`, `produtos`, `vendas`, `venda_itens`) e inserir a loja inicial `gabypratas`.

@@ -57,12 +57,16 @@ CREATE TABLE IF NOT EXISTS produtos (
   nome VARCHAR(200) NOT NULL,
   categoria VARCHAR(80) NOT NULL,
   material VARCHAR(80) NOT NULL DEFAULT '',
+  tamanhos JSONB NOT NULL DEFAULT '[]'::jsonb,
   preco NUMERIC(12, 2) NOT NULL CHECK (preco >= 0),
   estoque INTEGER NOT NULL DEFAULT 0 CHECK (estoque >= 0),
   ativo BOOLEAN NOT NULL DEFAULT TRUE,
   imagem TEXT DEFAULT '',
   criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE produtos
+  ADD COLUMN IF NOT EXISTS tamanhos JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_produtos_loja_id ON produtos(loja_id);
 CREATE INDEX IF NOT EXISTS idx_produtos_loja_ativo ON produtos(loja_id, ativo);
@@ -90,8 +94,12 @@ CREATE TABLE IF NOT EXISTS venda_itens (
   venda_id INTEGER NOT NULL REFERENCES vendas(id) ON DELETE CASCADE,
   produto_id INTEGER NOT NULL REFERENCES produtos(id) ON DELETE RESTRICT,
   quantidade INTEGER NOT NULL CHECK (quantidade > 0),
-  preco_unitario NUMERIC(12, 2) NOT NULL CHECK (preco_unitario >= 0)
+  preco_unitario NUMERIC(12, 2) NOT NULL CHECK (preco_unitario >= 0),
+  tamanho INTEGER
 );
+
+ALTER TABLE venda_itens
+  ADD COLUMN IF NOT EXISTS tamanho INTEGER;
 
 CREATE INDEX IF NOT EXISTS idx_venda_itens_venda_id ON venda_itens(venda_id);
 CREATE INDEX IF NOT EXISTS idx_venda_itens_produto_id ON venda_itens(produto_id);

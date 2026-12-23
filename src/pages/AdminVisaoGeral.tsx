@@ -338,8 +338,12 @@ export function AdminVisaoGeral({
               ) : (
                 resumo.vendasRecentes.map((venda) => {
                   const statusInfo = LABELS_STATUS_VENDA[venda.status];
-                  const produtoPrincipal =
-                    venda.itens[0]?.produto_nome || 'Pedido personalizado';
+                  const itemPrincipal = venda.itens[0];
+                  const produtoPrincipal = itemPrincipal
+                    ? `${itemPrincipal.produto_nome}${
+                        itemPrincipal.tamanho ? ` · Nº ${itemPrincipal.tamanho}` : ''
+                      }`
+                    : 'Pedido personalizado';
                   const extras =
                     venda.itens.length > 1 ? ` +${venda.itens.length - 1}` : '';
 

@@ -130,6 +130,7 @@ export const api = {
     nome: string;
     categoria: string;
     material?: string;
+    tamanhos: number[];
     preco: number;
     estoque: number;
     ativo: boolean;
@@ -151,6 +152,7 @@ export const api = {
       nome: string;
       categoria: string;
       material?: string;
+      tamanhos: number[];
       preco: number;
       estoque: number;
       ativo: boolean;
@@ -239,7 +241,7 @@ export const api = {
     dados: {
       cliente?: string;
       whatsapp?: string;
-      itens: { produto_id: number; quantidade: number }[];
+      itens: { produto_id: number; quantidade: number; tamanho?: number }[];
     }
   ) {
     return requisitar<{ venda: Venda }>(`/api/public/${encodeURIComponent(slug)}/vendas`, {

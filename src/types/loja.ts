@@ -61,6 +61,7 @@ export interface Produto {
   nome: string;
   categoria: string;
   material?: string;
+  tamanhos?: number[];
   preco: number;
   estoque: number;
   ativo: boolean;
@@ -73,6 +74,7 @@ export interface VendaItem {
   venda_id: number;
   produto_id: number;
   produto_nome: string;
+  tamanho?: number | null;
   quantidade: number;
   preco_unitario: number;
 }
@@ -157,6 +159,14 @@ export interface PresetNicho {
 }
 
 export const HERO_CAMPANHA_URL = '/src/assets/images/hero_noir_prata_1797913141587.jpg';
+
+export function ehCategoriaTenis(categoria: string): boolean {
+  return String(categoria || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase() === 'tenis';
+}
 
 export const PRESETS_NICHO: PresetNicho[] = [
   {

@@ -332,6 +332,7 @@ export function AdminVendas({
                                 {item.quantidade}x
                               </span>{' '}
                               {item.produto_nome}
+                              {item.tamanho ? ` · Nº ${item.tamanho}` : ''}
                             </p>
                           ))}
                         </div>

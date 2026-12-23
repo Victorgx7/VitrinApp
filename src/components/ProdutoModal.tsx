@@ -4,6 +4,7 @@ import {
   IMAGENS_ESTUDIO_PRESETS,
   formatarDataCurta,
   formatarMoeda,
+  ehCategoriaTenis,
   obterPresetNicho,
   type Loja,
   type Produto,
@@ -20,6 +21,7 @@ interface ProdutoFormModalProps {
     nome: string;
     categoria: string;
     material: string;
+    tamanhos: number[];
     preco: number;
     estoque: number;
     ativo: boolean;
@@ -50,6 +52,7 @@ export function ProdutoFormModal({
   const [nome, setNome] = useState('');
   const [categoria, setCategoria] = useState(categoriasDisponiveis[0] || 'Destaques');
   const [material, setMaterial] = useState('');
+  const [tamanhosDisponiveis, setTamanhosDisponiveis] = useState('');
   const [preco, setPreco] = useState('');
   const [estoque, setEstoque] = useState('10');
   const [ativo, setAtivo] = useState(true);
@@ -62,6 +65,7 @@ export function ProdutoFormModal({
         setNome(produtoEdicao.nome);
         setCategoria(produtoEdicao.categoria);
         setMaterial(produtoEdicao.material || '');
+        setTamanhosDisponiveis(produtoEdicao.tamanhos?.join(', ') || '');
         setPreco(String(produtoEdicao.preco));
         setEstoque(String(produtoEdicao.estoque));
         setAtivo(produtoEdicao.ativo);
@@ -70,6 +74,7 @@ export function ProdutoFormModal({
         setNome('');
         setCategoria(categoriasDisponiveis[0] || 'Destaques');
         setMaterial(ehNichoJoias ? 'Prata 925' : '');
+        setTamanhosDisponiveis('');
         setPreco('');
         setEstoque('10');
         setAtivo(true);
@@ -101,11 +106,32 @@ export function ProdutoFormModal({
       return;
     }
 
+    const valoresTamanho = ehCategoriaTenis(categoria)
+      ? tamanhosDisponiveis
+          .split(',')
+          .map((valor) => valor.trim())
+          .filter(Boolean)
+      : [];
+    if (
+      valoresTamanho.some(
+        (valor) => !/^\d+$/.test(valor) || Number(valor) < 10 || Number(valor) > 60
+      )
+    ) {
+      setErroLocal('Informe numerações inteiras entre 10 e 60, separadas por vírgulas.');
+      return;
+    }
+    const tamanhos = Array.from(new Set(valoresTamanho.map(Number))).sort((a, b) => a - b);
+    if (ehCategoriaTenis(categoria) && tamanhos.length === 0) {
+      setErroLocal('Informe pelo menos uma numeração disponível para este tênis.');
+      return;
+    }
+
     try {
       await onSalvar({
         nome: nome.trim(),
         categoria: categoria.trim() || 'Destaques',
         material: material.trim(),
+        tamanhos,
         preco: precoNum,
         estoque: Math.floor(estoqueNum),
         ativo,
@@ -214,6 +240,25 @@ export function ProdutoFormModal({
                   </datalist>
                 </div>
               </div>
+
+              {ehCategoriaTenis(categoria) && (
+                <div>
+                  <label className="mb-1.5 block text-[10px] font-medium uppercase tracking-luxury text-ink-secondary">
+                    Numerações disponíveis
+                  </label>
+                  <input
+                    type="text"
+                    value={tamanhosDisponiveis}
+                    onChange={(e) => setTamanhosDisponiveis(e.target.value)}
+                    placeholder="Ex.: 35, 36, 37, 38"
+                    className="w-full border border-hairline bg-onyx px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-secondary/60 focus:border-silver focus:outline-none"
+                    required
+                  />
+                  <p className="mt-1 text-[10px] text-ink-secondary">
+                    Separe por vírgulas. O cliente poderá escolher entre esses números.
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
@@ -417,6 +462,15 @@ export function ProdutoDetalhesModal({
               </p>
             </div>
           </div>
+
+          {ehCategoriaTenis(produto.categoria) && produto.tamanhos?.length ? (
+            <p className="text-xs text-ink-secondary">
+              Numerações disponíveis:{' '}
+              <span className="font-mono text-ink-primary">
+                {produto.tamanhos.join(', ')}
+              </span>
+            </p>
+          ) : null}
 
           <div className="flex items-center justify-between pt-1">
             <span

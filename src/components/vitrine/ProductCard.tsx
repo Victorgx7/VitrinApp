@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ShoppingBag } from 'lucide-react';
-import { formatarMoeda, formatarParcelamento, type Produto } from '../../types/loja';
+import {
+  ehCategoriaTenis,
+  formatarMoeda,
+  formatarParcelamento,
+  type Produto,
+} from '../../types/loja';
 import { ImagemJoia } from '../ImagemJoia';
 
 interface ProductCardProps {
   product: Produto;
-  onAdd: (product: Produto) => void;
+  quantityInCart: number;
+  onAdd: (product: Produto, tamanho?: number) => void;
 }
 
-export function ProductCard({ product, onAdd }: ProductCardProps) {
+export function ProductCard({ product, quantityInCart, onAdd }: ProductCardProps) {
   const [added, setAdded] = useState(false);
+  const [selectedSize, setSelectedSize] = useState<number | ''>('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -19,12 +26,18 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
   }, []);
 
   const esgotado = product.estoque <= 0;
+  const limiteNoCarrinho = quantityInCart >= product.estoque;
   const especificacao = (product.material || '').trim();
   const isGold = especificacao === 'Banho de Ouro 18k';
+  const ehTenis = ehCategoriaTenis(product.categoria);
+  const tamanhos = product.tamanhos || [];
+  const tamanhoInvalido =
+    ehTenis &&
+    (selectedSize === '' || !tamanhos.includes(selectedSize));
 
   const handleAdd = () => {
-    if (esgotado) return;
-    onAdd(product);
+    if (esgotado || limiteNoCarrinho || tamanhoInvalido) return;
+    onAdd(product, ehTenis ? Number(selectedSize) : undefined);
     setAdded(true);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setAdded(false), 1800);
@@ -78,6 +91,35 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
           {product.nome}
         </h3>
 
+        {ehTenis && (
+          <div className="mt-3">
+            <label
+              htmlFor={`tamanho-tenis-${product.id}`}
+              className="mb-1.5 block text-[10px] font-medium uppercase tracking-luxury text-ink-secondary"
+            >
+              Numeração
+            </label>
+            <select
+              id={`tamanho-tenis-${product.id}`}
+              value={selectedSize}
+              onChange={(event) =>
+                setSelectedSize(event.target.value ? Number(event.target.value) : '')
+              }
+              disabled={tamanhos.length === 0 || esgotado}
+              className="w-full border border-hairline bg-onyx px-3 py-2.5 text-xs text-ink-primary focus:border-silver focus:outline-none disabled:opacity-50"
+            >
+              <option value="">
+                {tamanhos.length > 0 ? 'Selecione seu número' : 'Numerações indisponíveis'}
+              </option>
+              {tamanhos.map((tamanho) => (
+                <option key={tamanho} value={tamanho}>
+                  {tamanho}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="mt-auto pt-4">
           <div className="flex flex-col gap-1 border-t border-hairline/80 pt-3.5">
             <span className="text-base font-medium tracking-wide text-ink-primary font-mono tabular-nums sm:text-[17px]">
@@ -90,13 +132,13 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
 
           <button
             type="button"
-            disabled={esgotado}
+            disabled={esgotado || limiteNoCarrinho || tamanhoInvalido}
             onClick={handleAdd}
             className={`mt-5 flex w-full items-center justify-center gap-2 py-3 text-[11px] font-medium uppercase tracking-luxury transition-all duration-300 ease-luxury disabled:cursor-not-allowed disabled:border disabled:border-hairline disabled:bg-onyx disabled:text-ink-secondary ${
               added ? 'bg-ink-primary text-onyx' : 'hover:opacity-90 active:scale-[0.99]'
             }`}
             style={
-              !esgotado && !added
+              !esgotado && !limiteNoCarrinho && !tamanhoInvalido && !added
                 ? {
                     backgroundColor: 'var(--cor-primaria)',
                     color: 'var(--cor-fundo)',
@@ -104,8 +146,10 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
                 : undefined
             }
           >
-            {esgotado ? (
-              <span>Indisponível</span>
+            {esgotado || limiteNoCarrinho ? (
+              <span>{esgotado ? 'Indisponível' : 'Limite no pedido'}</span>
+            ) : tamanhoInvalido ? (
+              <span>{tamanhos.length > 0 ? 'Selecione a numeração' : 'Sem numerações'}</span>
             ) : added ? (
               <>
                 <Check className="h-3.5 w-3.5 stroke-[2]" />

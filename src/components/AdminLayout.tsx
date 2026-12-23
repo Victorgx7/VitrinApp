@@ -5,10 +5,12 @@ import {
   Bell,
   Calendar,
   ChevronDown,
+  Copy,
   Clock,
   Gem,
   LayoutDashboard,
   LogOut,
+  MessageCircle,
   Menu,
   Palette,
   Plus,
@@ -68,6 +70,7 @@ export function AdminLayout({
   const [sidebarAbertaMobile, setSidebarAbertaMobile] = useState(false);
   const [notificacoesAbertas, setNotificacoesAbertas] = useState(false);
   const [seletorLojaAberto, setSeletorLojaAberto] = useState(false);
+  const [feedbackCompartilhamento, setFeedbackCompartilhamento] = useState('');
 
   const refNotif = useRef<HTMLDivElement>(null);
   const refSeletor = useRef<HTMLDivElement>(null);
@@ -90,6 +93,18 @@ export function AdminLayout({
 
   const nomeLoja = loja?.nome || 'Minha Loja';
   const slugLoja = loja?.slug || '';
+  const urlVitrine = slugLoja
+    ? new URL(`/${encodeURIComponent(slugLoja)}`, window.location.origin).toString()
+    : '';
+
+  async function copiarLinkVitrine() {
+    try {
+      await navigator.clipboard.writeText(urlVitrine);
+      setFeedbackCompartilhamento('Link copiado com sucesso.');
+    } catch {
+      setFeedbackCompartilhamento('Não foi possível copiar. Selecione o endereço e copie manualmente.');
+    }
+  }
 
   const conteudoSidebar = (
     <div className="flex h-full flex-col border-r border-hairline bg-graphite">
@@ -184,7 +199,10 @@ export function AdminLayout({
       </div>
 
       {/* Navegação */}
-      <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Navegação administrativa">
+      <nav
+        className="flex-1 space-y-1 overflow-y-auto px-3 py-2"
+        aria-label="Navegação administrativa"
+      >
         {ITENS_MENU.map((item) => {
           const ativo = rotaAtual === item.rota;
           const Icone = item.icone;
@@ -213,18 +231,52 @@ export function AdminLayout({
         })}
 
         {slugLoja && (
-          <div className="mt-4 border-t border-hairline pt-4">
+          <div className="mt-4 space-y-2 border-t border-hairline pt-4">
+            <p className="px-1 text-[10px] uppercase tracking-luxury text-ink-secondary">
+              Compartilhe sua vitrine
+            </p>
+            <input
+              aria-label="Link público da vitrine"
+              readOnly
+              value={urlVitrine}
+              onFocus={(event) => event.currentTarget.select()}
+              className="w-full border border-hairline bg-onyx px-2.5 py-2 font-mono text-[10px] text-silver-light focus:border-silver focus:outline-none"
+            />
             <button
               type="button"
-              onClick={() => {
-                navegar(`/${slugLoja}`);
-                setSidebarAbertaMobile(false);
-              }}
-              className="flex w-full items-center justify-between border border-hairline bg-onyx/60 px-3.5 py-2.5 text-[11px] uppercase tracking-luxury text-silver transition-colors hover:border-silver hover:text-ink-primary whitespace-nowrap shrink-0"
+              onClick={copiarLinkVitrine}
+              className="flex w-full items-center justify-center gap-2 border border-hairline bg-onyx/60 px-3 py-2 text-[10px] uppercase tracking-luxury text-silver transition-colors hover:border-silver hover:text-ink-primary"
             >
-              <span>Ver Vitrine Pública</span>
-              <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.5]" />
+              <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
+              <span>Copiar link</span>
             </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navegar(`/${slugLoja}`);
+                  setSidebarAbertaMobile(false);
+                }}
+                className="flex items-center justify-center gap-1 border border-hairline bg-onyx/60 px-2 py-2 text-[9px] uppercase tracking-wider text-silver transition-colors hover:border-silver hover:text-ink-primary"
+              >
+                <span>Abrir vitrine</span>
+                <ArrowUpRight className="h-3 w-3 stroke-[1.5]" />
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`Confira a vitrine ${nomeLoja}: ${urlVitrine}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1 border border-hairline bg-onyx/60 px-2 py-2 text-[9px] uppercase tracking-wider text-silver transition-colors hover:border-silver hover:text-ink-primary"
+              >
+                <MessageCircle className="h-3 w-3 stroke-[1.5]" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+            {feedbackCompartilhamento && (
+              <p role="status" className="px-1 text-[10px] leading-relaxed text-ink-secondary">
+                {feedbackCompartilhamento}
+              </p>
+            )}
           </div>
         )}
       </nav>

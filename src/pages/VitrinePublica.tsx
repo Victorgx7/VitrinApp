@@ -89,37 +89,65 @@ export function VitrinePublica({
 
   const totalItems = sacola.reduce((acc, item) => acc + item.quantidade, 0);
 
-  function handleAddToCart(product: Produto) {
+  function handleAddToCart(product: Produto, tamanho?: number) {
     if (product.estoque <= 0) return;
     setSacola((atual) => {
-      const existente = atual.find((i) => i.produto.id === product.id);
+      const unidadesNoCarrinho = atual
+        .filter((item) => item.produto.id === product.id)
+        .reduce((total, item) => total + item.quantidade, 0);
+      if (unidadesNoCarrinho >= product.estoque) return atual;
+
+      const existente = atual.find(
+        (item) => item.produto.id === product.id && item.tamanho === tamanho
+      );
       if (existente) {
         const novaQtd = Math.min(product.estoque, existente.quantidade + 1);
         return atual.map((i) =>
-          i.produto.id === product.id ? { ...i, quantidade: novaQtd } : i
+          i.produto.id === product.id && i.tamanho === tamanho
+            ? { ...i, quantidade: novaQtd }
+            : i
         );
       }
-      return [...atual, { produto: product, quantidade: 1 }];
+      return [...atual, { produto: product, quantidade: 1, tamanho }];
     });
     setSacolaAberta(true);
   }
 
-  function handleUpdateQuantity(produtoId: number, quantidade: number) {
+  function handleUpdateQuantity(produtoId: number, quantidade: number, tamanho?: number) {
     if (quantidade <= 0) {
-      setSacola((atual) => atual.filter((i) => i.produto.id !== produtoId));
+      setSacola((atual) =>
+        atual.filter((item) => item.produto.id !== produtoId || item.tamanho !== tamanho)
+      );
       return;
     }
-    setSacola((atual) =>
-      atual.map((item) =>
-        item.produto.id === produtoId
-          ? { ...item, quantidade: Math.min(item.produto.estoque, quantidade) }
+    setSacola((atual) => {
+      const itemAtual = atual.find(
+        (item) => item.produto.id === produtoId && item.tamanho === tamanho
+      );
+      if (!itemAtual) return atual;
+
+      const unidadesOutrasVariantes = atual
+        .filter((item) => item.produto.id === produtoId && item.tamanho !== tamanho)
+        .reduce((total, item) => total + item.quantidade, 0);
+      const maxQuantidade = Math.max(0, itemAtual.produto.estoque - unidadesOutrasVariantes);
+      if (maxQuantidade === 0) {
+        return atual.filter(
+          (item) => item.produto.id !== produtoId || item.tamanho !== tamanho
+        );
+      }
+
+      return atual.map((item) =>
+        item.produto.id === produtoId && item.tamanho === tamanho
+          ? { ...item, quantidade: Math.min(maxQuantidade, quantidade) }
           : item
-      )
-    );
+      );
+    });
   }
 
-  function handleRemoveItem(produtoId: number) {
-    setSacola((atual) => atual.filter((i) => i.produto.id !== produtoId));
+  function handleRemoveItem(produtoId: number, tamanho?: number) {
+    setSacola((atual) =>
+      atual.filter((item) => item.produto.id !== produtoId || item.tamanho !== tamanho)
+    );
   }
 
   async function handleRegistrarPrePedido(dados: { cliente: string; whatsapp: string }) {
@@ -130,6 +158,7 @@ export function VitrinePublica({
       itens: sacola.map((i) => ({
         produto_id: i.produto.id,
         quantidade: i.quantidade,
+        tamanho: i.tamanho,
       })),
     });
     setSacola([]);
@@ -242,6 +271,9 @@ export function VitrinePublica({
                   <ProductCard
                     key={product.id}
                     product={product}
+                    quantityInCart={sacola
+                      .filter((item) => item.produto.id === product.id)
+                      .reduce((total, item) => total + item.quantidade, 0)}
                     onAdd={handleAddToCart}
                   />
                 ))}

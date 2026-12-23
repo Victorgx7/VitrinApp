@@ -14,6 +14,7 @@ import { ImagemJoia } from '../ImagemJoia';
 export interface ItemSacola {
   produto: Produto;
   quantidade: number;
+  tamanho?: number;
 }
 
 interface CartDrawerProps {
@@ -21,8 +22,8 @@ interface CartDrawerProps {
   loja: Loja;
   items: ItemSacola[];
   onClose: () => void;
-  onUpdateQuantity: (produtoId: number, quantidade: number) => void;
-  onRemoveItem: (produtoId: number) => void;
+  onUpdateQuantity: (produtoId: number, quantidade: number, tamanho?: number) => void;
+  onRemoveItem: (produtoId: number, tamanho?: number) => void;
   onRegistrarPrePedido: (dados: {
     cliente: string;
     whatsapp: string;
@@ -76,7 +77,7 @@ export function CartDrawer({
     const linhasItens = venda.itens
       .map(
         (i) =>
-          `• ${i.quantidade}x ${i.produto_nome} — ${formatarMoeda(
+            `• ${i.quantidade}x ${i.produto_nome}${i.tamanho ? ` (numeração ${i.tamanho})` : ''} — ${formatarMoeda(
             i.preco_unitario * i.quantidade
           )}`
       )
@@ -192,6 +193,7 @@ export function CartDrawer({
                 >
                   <span className="truncate pr-3">
                     {item.quantidade}x {item.produto_nome}
+                    {item.tamanho ? ` · Nº ${item.tamanho}` : ''}
                   </span>
                   <span className="font-mono tabular-nums text-ink-primary shrink-0">
                     {formatarMoeda(item.preco_unitario * item.quantidade)}
@@ -259,7 +261,10 @@ export function CartDrawer({
               const especificacao = (item.produto.material || '').trim();
               const isGold = especificacao === 'Banho de Ouro 18k';
               return (
-                <li key={item.produto.id} className="flex gap-4 py-5 first:pt-0">
+                <li
+                  key={`${item.produto.id}-${item.tamanho ?? ''}`}
+                  className="flex gap-4 py-5 first:pt-0"
+                >
                   <ImagemJoia
                     src={item.produto.imagem}
                     alt={item.produto.nome}
@@ -271,11 +276,12 @@ export function CartDrawer({
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-serif text-sm font-normal leading-snug text-ink-primary line-clamp-2">
                           {item.produto.nome}
+                          {item.tamanho ? ` · Nº ${item.tamanho}` : ''}
                         </h3>
                         <button
                           type="button"
-                          onClick={() => onRemoveItem(item.produto.id)}
-                          aria-label={`Remover ${item.produto.nome}`}
+                          onClick={() => onRemoveItem(item.produto.id, item.tamanho)}
+                          aria-label={`Remover ${item.produto.nome}${item.tamanho ? `, número ${item.tamanho}` : ''}`}
                           className="shrink-0 p-1 text-ink-secondary transition-colors hover:text-ink-primary"
                         >
                           <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
@@ -298,9 +304,13 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() =>
-                            onUpdateQuantity(item.produto.id, item.quantidade - 1)
+                            onUpdateQuantity(
+                              item.produto.id,
+                              item.quantidade - 1,
+                              item.tamanho
+                            )
                           }
-                          aria-label={`Diminuir quantidade de ${item.produto.nome}`}
+                          aria-label={`Diminuir quantidade de ${item.produto.nome}${item.tamanho ? `, número ${item.tamanho}` : ''}`}
                           className="flex h-7 w-7 items-center justify-center text-ink-secondary transition-colors hover:text-ink-primary"
                         >
                           <Minus className="h-3 w-3 stroke-[1.75]" />
@@ -310,11 +320,20 @@ export function CartDrawer({
                         </span>
                         <button
                           type="button"
-                          disabled={item.quantidade >= item.produto.estoque}
-                          onClick={() =>
-                            onUpdateQuantity(item.produto.id, item.quantidade + 1)
+                          disabled={
+                            items
+                              .filter((sacolaItem) => sacolaItem.produto.id === item.produto.id)
+                              .reduce((total, sacolaItem) => total + sacolaItem.quantidade, 0) >=
+                            item.produto.estoque
                           }
-                          aria-label={`Aumentar quantidade de ${item.produto.nome}`}
+                          onClick={() =>
+                            onUpdateQuantity(
+                              item.produto.id,
+                              item.quantidade + 1,
+                              item.tamanho
+                            )
+                          }
+                          aria-label={`Aumentar quantidade de ${item.produto.nome}${item.tamanho ? `, número ${item.tamanho}` : ''}`}
                           className="flex h-7 w-7 items-center justify-center text-ink-secondary transition-colors hover:text-ink-primary disabled:opacity-30"
                         >
                           <Plus className="h-3 w-3 stroke-[1.75]" />

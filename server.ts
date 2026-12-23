@@ -52,6 +52,29 @@ interface AdminRequest extends Request {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const app = express();
 
+function ehCategoriaTenis(categoria: unknown): boolean {
+  return String(categoria || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase() === 'tenis';
+}
+
+function normalizarTamanhosProduto(categoria: unknown, tamanhos: unknown): number[] | null {
+  if (!ehCategoriaTenis(categoria)) return [];
+  if (!Array.isArray(tamanhos) || tamanhos.length === 0) return null;
+
+  const tamanhosNumericos = tamanhos.map(Number);
+  if (
+    tamanhosNumericos.some(
+      (tamanho) => !Number.isInteger(tamanho) || tamanho < 10 || tamanho > 60
+    )
+  ) {
+    return null;
+  }
+  return Array.from(new Set(tamanhosNumericos)).sort((a, b) => a - b);
+}
+
 /**
  * Middleware de segurança multi-tenant: bloqueia qualquer acesso às rotas /api/admin/*
  * sem token administrativo válido verificado no servidor.
@@ -334,7 +357,8 @@ async function iniciarServidor() {
   adminRouter.post('/produtos', async (req: AdminRequest, res: Response) => {
     try {
       const lojaId = getLojaIdAtual(req);
-      const { nome, categoria, material, preco, estoque, ativo, imagem } = req.body || {};
+      const { nome, categoria, material, tamanhos, preco, estoque, ativo, imagem } =
+        req.body || {};
 
       if (!nome || String(nome).trim().length < 2) {
         return res.status(400).json({ erro: 'Informe o nome do produto (mínimo 2 caracteres).' });
@@ -347,11 +371,18 @@ async function iniciarServidor() {
       if (Number.isNaN(estoqueNum) || estoqueNum < 0) {
         return res.status(400).json({ erro: 'O estoque deve ser zero ou positivo.' });
       }
+      const tamanhosNormalizados = normalizarTamanhosProduto(categoria, tamanhos);
+      if (tamanhosNormalizados === null) {
+        return res.status(400).json({
+          erro: 'Informe numerações válidas entre 10 e 60 para produtos da categoria Tênis.',
+        });
+      }
 
       const produto = await criarProduto(lojaId, {
         nome,
         categoria: categoria || 'Destaques',
         material: material || '',
+        tamanhos: tamanhosNormalizados,
         preco: precoNum,
         estoque: estoqueNum,
         ativo: ativo !== undefined ? Boolean(ativo) : true,
@@ -392,7 +423,8 @@ async function iniciarServidor() {
       if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).json({ erro: 'ID de produto inválido.' });
       }
-      const { nome, categoria, material, preco, estoque, ativo, imagem } = req.body || {};
+      const { nome, categoria, material, tamanhos, preco, estoque, ativo, imagem } =
+        req.body || {};
 
       if (nome !== undefined && String(nome).trim().length < 2) {
         return res.status(400).json({ erro: 'Informe um nome válido para o produto.' });
@@ -403,11 +435,24 @@ async function iniciarServidor() {
       if (estoque !== undefined && (Number.isNaN(Number(estoque)) || Number(estoque) < 0)) {
         return res.status(400).json({ erro: 'O estoque não pode ser negativo.' });
       }
+      const tamanhosNormalizados =
+        tamanhos === undefined ? undefined : normalizarTamanhosProduto(categoria, tamanhos);
+      if (tamanhosNormalizados === null) {
+        return res.status(400).json({
+          erro: 'Informe numerações válidas entre 10 e 60 para produtos da categoria Tênis.',
+        });
+      }
+      if (categoria !== undefined && ehCategoriaTenis(categoria) && tamanhos === undefined) {
+        return res.status(400).json({
+          erro: 'Informe as numerações disponíveis ao alterar a categoria para Tênis.',
+        });
+      }
 
       const produto = await atualizarProduto(lojaId, id, {
         nome,
         categoria,
         material,
+        tamanhos: tamanhosNormalizados,
         preco,
         estoque,
         ativo,
@@ -563,11 +608,38 @@ async function iniciarServidor() {
         return res.status(400).json({ erro: 'Sua sacola está vazia.' });
       }
 
+      const itensComTamanho = [];
+      for (const item of itens) {
+        const produto = dadosLoja.produtos.find(
+          (p: { id: number; categoria: string; tamanhos?: number[]; nome: string }) =>
+            p.id === Number(item?.produto_id)
+        );
+        if (!produto) {
+          return res.status(400).json({ erro: 'Um ou mais produtos não estão disponíveis.' });
+        }
+
+        if (ehCategoriaTenis(produto.categoria)) {
+          const tamanho = Number(item.tamanho);
+          if (
+            !Number.isInteger(tamanho) ||
+            !Array.isArray(produto.tamanhos) ||
+            !produto.tamanhos.includes(tamanho)
+          ) {
+            return res.status(400).json({
+              erro: `Selecione uma numeração disponível para ${produto.nome}.`,
+            });
+          }
+          itensComTamanho.push({ ...item, tamanho });
+        } else {
+          itensComTamanho.push(item);
+        }
+      }
+
       const venda = await criarVenda(dadosLoja.loja.id, {
         cliente: cliente && String(cliente).trim().length >= 2 ? cliente : 'Cliente WhatsApp',
         whatsapp: whatsapp || '',
         status: 'pendente',
-        itens,
+        itens: itensComTamanho,
       });
 
       return res.status(201).json({ venda });

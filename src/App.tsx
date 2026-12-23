@@ -198,6 +198,7 @@ export default function App() {
     nome: string;
     categoria: string;
     material: string;
+    tamanhos: number[];
     preco: number;
     estoque: number;
     ativo: boolean;
