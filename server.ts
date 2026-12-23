@@ -2,7 +2,6 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
 import {
   emitirTokenSessaoAdmin,
   extrairTokenBearer,
@@ -588,6 +587,7 @@ async function iniciarServidor() {
   // ==========================================================================
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
