@@ -230,55 +230,6 @@ export function AdminLayout({
           );
         })}
 
-        {slugLoja && (
-          <div className="mt-4 space-y-2 border-t border-hairline pt-4">
-            <p className="px-1 text-[10px] uppercase tracking-luxury text-ink-secondary">
-              Compartilhe sua vitrine
-            </p>
-            <input
-              aria-label="Link público da vitrine"
-              readOnly
-              value={urlVitrine}
-              onFocus={(event) => event.currentTarget.select()}
-              className="w-full border border-hairline bg-onyx px-2.5 py-2 font-mono text-[10px] text-silver-light focus:border-silver focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={copiarLinkVitrine}
-              className="flex w-full items-center justify-center gap-2 border border-hairline bg-onyx/60 px-3 py-2 text-[10px] uppercase tracking-luxury text-silver transition-colors hover:border-silver hover:text-ink-primary"
-            >
-              <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
-              <span>Copiar link</span>
-            </button>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  navegar(`/${slugLoja}`);
-                  setSidebarAbertaMobile(false);
-                }}
-                className="flex items-center justify-center gap-1 border border-hairline bg-onyx/60 px-2 py-2 text-[9px] uppercase tracking-wider text-silver transition-colors hover:border-silver hover:text-ink-primary"
-              >
-                <span>Abrir vitrine</span>
-                <ArrowUpRight className="h-3 w-3 stroke-[1.5]" />
-              </button>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(`Confira a vitrine ${nomeLoja}: ${urlVitrine}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1 border border-hairline bg-onyx/60 px-2 py-2 text-[9px] uppercase tracking-wider text-silver transition-colors hover:border-silver hover:text-ink-primary"
-              >
-                <MessageCircle className="h-3 w-3 stroke-[1.5]" />
-                <span>WhatsApp</span>
-              </a>
-            </div>
-            {feedbackCompartilhamento && (
-              <p role="status" className="px-1 text-[10px] leading-relaxed text-ink-secondary">
-                {feedbackCompartilhamento}
-              </p>
-            )}
-          </div>
-        )}
       </nav>
 
       {/* Perfil do Admin + Logout */}
@@ -475,6 +426,66 @@ export function AdminLayout({
         </header>
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">
+          <section
+            aria-label="Link público da vitrine"
+            className="mb-6 border border-hairline bg-graphite/70 p-4 sm:p-5"
+          >
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-medium uppercase tracking-luxury text-silver">
+                  Link público da vitrine
+                </p>
+                {urlVitrine ? (
+                  <input
+                    aria-label="URL pública para compartilhar"
+                    readOnly
+                    value={urlVitrine}
+                    onFocus={(event) => event.currentTarget.select()}
+                    className="mt-2 w-full border border-hairline bg-onyx px-3 py-2.5 font-mono text-xs text-ink-primary focus:border-silver focus:outline-none"
+                  />
+                ) : (
+                  <p role="status" className="mt-2 text-xs text-ink-secondary">
+                    O link aparecerá aqui assim que a loja for salva.
+                  </p>
+                )}
+              </div>
+              {urlVitrine && (
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <button
+                    type="button"
+                    onClick={copiarLinkVitrine}
+                    className="inline-flex items-center justify-center gap-2 border border-hairline bg-onyx px-4 py-2.5 text-[10px] font-medium uppercase tracking-luxury text-silver-light transition-colors hover:border-silver hover:text-ink-primary"
+                  >
+                    <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
+                    <span>Copiar link</span>
+                  </button>
+                  <a
+                    href={urlVitrine}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 border border-hairline bg-onyx px-4 py-2.5 text-[10px] font-medium uppercase tracking-luxury text-silver-light transition-colors hover:border-silver hover:text-ink-primary"
+                  >
+                    <span>Abrir vitrine</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 stroke-[1.5]" />
+                  </a>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`Confira a vitrine ${nomeLoja}: ${urlVitrine}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="col-span-2 inline-flex items-center justify-center gap-2 border border-hairline bg-onyx px-4 py-2.5 text-[10px] font-medium uppercase tracking-luxury text-silver-light transition-colors hover:border-silver hover:text-ink-primary sm:col-span-1"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 stroke-[1.5]" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+              )}
+            </div>
+            {feedbackCompartilhamento && (
+              <p role="status" className="mt-2 text-xs text-ink-secondary">
+                {feedbackCompartilhamento}
+              </p>
+            )}
+          </section>
           {children}
         </main>
       </div>
